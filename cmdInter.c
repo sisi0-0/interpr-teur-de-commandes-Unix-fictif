@@ -1,6 +1,7 @@
 #include "necessaryBib.h"
 #include "lastRV.h"
 
+static char precRepTravail[PATH_MAX]="";
 
 
 char * nom_repertoire_courant(char *courant){
@@ -81,14 +82,12 @@ int  process_dir(char * courant,char *path){
     
 }
 
-
-
-int pwd(){
+char *construirePath(){
 
     char *courant=malloc(PATH_MAX*sizeof(char));
     char * path=malloc(PATH_MAX*sizeof(char));
     if(courant==NULL || path==NULL){
-        return 1; //echec
+        return NULL; 
     }
 
     sprintf(courant,".");
@@ -96,18 +95,50 @@ int pwd(){
 
 
     if(process_dir(courant,path)==1){
+        return NULL;
+    }
+    free(courant);
+    return path;
+}
+
+
+
+int pwd(){
+
+    
+    char *path=construirePath();
+    if(path==NULL){
         return 1;
     }
-
     printf("%s\n",path);
 
-    free(courant);
     free(path);
     return 0; // reussi
     
 }
 
+void majPrecRepTravail(){
+    char *p=construirePath();
+    sprintf(precRepTravail,"%s",p);
+    free(p);
+}
+
 int cd(char *path){
+    // eviter le cas ou si la premier appel de  commande de cd est cd - .
+    if(strlen(precRepTravail)==0){
+        majPrecRepTravail();
+    }
+    
+    if(strlen(path)==0){
+        path=getenv("HOME");
+    }
+
+    if(strcmp(path,"-")==0){
+        sprintf(path,"%s",precRepTravail);
+    }
+    // avant de se deplacer dans le targer rep j'enregistre mon adresse de rep de travail courant qui est devenue apres mon rep de travail precedent
+    majPrecRepTravail();
+
     if(chdir(path)!=0){
         perror("cd");
         return 1; //echec
@@ -126,12 +157,22 @@ int majlastVR(int v){
    valR->v=v;
    return 0;
 }
+
+
+
 void freelastVR(){
     free(valR);
 }
 
 int main (int argc , char **argv){
-    int v=cd("..");
+    int v;
+    if(argc==1){
+        // le cas ou si c'est cd 
+        v=cd("");
+    }else{
+        v=cd(argv[1]);
+    }
+    
     majlastVR(v);
     printf("%p : %d\n",valR,valR->v);
     v=pwd();
