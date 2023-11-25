@@ -181,10 +181,9 @@ int estCommandeInter(char *cmd){
     }
     return 0;
 }
-int main (int argc , char **argv){
-    int n=0;
-    while(n<3){
-        char *s=readline("Entrer votre code : ");
+/*int main (int argc , char **argv){
+    while(1){
+        char *s=readline("Entrer votre code :$ ");
         
         set_word *e=cons_index(s); // ensemble de mot de la commande
         if(estCommandeInter(e->names[0])){
@@ -203,14 +202,13 @@ int main (int argc , char **argv){
             }
         
         }
-        /*
+        
         print_index(e);
-        free_index(e); */
+        free_index(e); 
         free_index(e);
         free(s);
-        n++;
     }
 
     freelastVR(valR);
 
-}
+}*/
