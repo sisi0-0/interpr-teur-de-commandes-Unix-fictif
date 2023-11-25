@@ -181,6 +181,7 @@ int estCommandeInter(char *cmd){
     }
     return 0;
 }
+/*
 int main (int argc , char **argv){
     int n=0;
     while(n<3){
@@ -213,4 +214,4 @@ int main (int argc , char **argv){
 
     freelastVR(valR);
 
-}
+}*/
