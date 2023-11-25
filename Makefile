@@ -3,7 +3,7 @@ CFLAGS=-Wall
 DEBUG= -g
 DEPS=lastRV.h necessaryBib.h setword.h
 LIBS=-lreadline 
-OBJET=cmdInter.o setword.o
+OBJET=jsh.o cmdInter.o setword.o
 EXEC= jsh
 
   
