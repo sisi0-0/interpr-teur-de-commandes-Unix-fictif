@@ -204,9 +204,9 @@ int main (int argc , char **argv){
             }
         
         }
-        /*
+        
         print_index(e);
-        free_index(e); */
+        free_index(e); 
         free_index(e);
         free(s);
         n++;
