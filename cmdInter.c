@@ -1,5 +1,8 @@
 #include "necessaryBib.h"
 #include "lastRV.h"
+#include <readline/readline.h>
+#include <readline/history.h>
+#include "setword.h"
 
 static char precRepTravail[PATH_MAX]="";
 
@@ -104,7 +107,6 @@ char *construirePath(){
 
 
 int pwd(){
-
     
     char *path=construirePath();
     if(path==NULL){
@@ -123,6 +125,8 @@ void majPrecRepTravail(){
     free(p);
 }
 
+
+
 int cd(char *path){
     // eviter le cas ou si la premier appel de  commande de cd est cd - .
     if(strlen(precRepTravail)==0){
@@ -132,7 +136,7 @@ int cd(char *path){
     if(strlen(path)==0){
         path=getenv("HOME");
     }
-
+    else
     if(strcmp(path,"-")==0){
         sprintf(path,"%s",precRepTravail);
     }
@@ -157,30 +161,56 @@ int majlastVR(int v){
    valR->v=v;
    return 0;
 }
-
-
+void afficheLastVR(){
+    if(valR==NULL){
+        printf("?:aucune commande est exécuté\n ");
+    }else{
+        printf("%d\n",valR->v);
+    }
+}
 
 void freelastVR(){
     free(valR);
 }
 
-int main (int argc , char **argv){
-    int v;
-    if(argc==1){
-        // le cas ou si c'est cd 
-        v=cd("");
-    }else{
-        v=cd(argv[1]);
+int estCommandeInter(char *cmd){
+    if(strcmp(cmd,"cd")==0 ||
+    strcmp(cmd,"?")==0 ||
+    strcmp(cmd,"pwd")==0){
+        return 1;
     }
-    
-    majlastVR(v);
-    printf("%p : %d\n",valR,valR->v);
-    v=pwd();
-    majlastVR(v);
+    return 0;
+}
+int main (int argc , char **argv){
+    int n=0;
+    while(n<3){
+        char *s=readline("Entrer votre code : ");
+        
+        set_word *e=cons_index(s); // ensemble de mot de la commande
+        if(estCommandeInter(e->names[0])){
+            if(strcmp(e->names[0],"cd")==0){
+                if(e->nbr>=2){
+                    // cd ref ou cd -
+                    majlastVR(cd(e->names[1]));
+                }else{
+                    // cd (sans parametre)
+                    majlastVR(cd(""));
+                }
+            }else if(strcmp(e->names[0],"?")==0){
+                afficheLastVR();
+            }else if(strcmp(e->names[0],"pwd")==0){
+                majlastVR(pwd());
+            }
+        
+        }
+        /*
+        print_index(e);
+        free_index(e); */
+        free_index(e);
+        free(s);
+        n++;
+    }
 
-    printf("%p : %d\n",valR,valR->v);
-
-    freelastVR();
-    
+    freelastVR(valR);
 
 }

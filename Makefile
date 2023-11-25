@@ -1,15 +1,18 @@
 CC=gcc
 CFLAGS=-Wall
 DEBUG= -g
-DEPS=lastRV.h necessaryBib.h
-OBJET=cmdInter.o lastRV.o necessaryBib.o
+DEPS=lastRV.h necessaryBib.h setword.h
+LIBS=-lreadline -ltinfo
+OBJET=cmdInter.o setword.o
 EXEC= cmdInter
 
   
 all :$(EXEC)
-%.o:%.c $(DEPS)
-	$(CC) $(DEBUG) $(CFLAGS) -c $<
-source : $(OBJET)
-		$(CC) $(DEBUG) $(CFLAGS) -o $@ $^
+
+%.o: %.c $(DEPS)
+	$(CC) $(CFLAGS) -c $< 
+
+cmdInter: $(OBJET) 
+	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
 clean :
 	rm -rf $(EXEC) *.o
