@@ -46,6 +46,8 @@ int main (int argc, char const **argv){
   
 }
 
+// l'affichage des lignes de commande et de leur execution
+
 void prompt(int jobs, char *path, char const **cmd){
    // rl_outstream = stderr;
     char *res = malloc(sizeof(char)*100 /*MAX_PATH*/);
