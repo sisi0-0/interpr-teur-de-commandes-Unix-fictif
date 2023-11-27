@@ -1,10 +1,7 @@
-#include "necessaryBib.h"
-#include "lastRV.h"
-#include <readline/readline.h>
-#include <readline/history.h>
-#include "setword.h"
+#include "cmdInter.h"
 
 static char precRepTravail[PATH_MAX]="";
+char *repCourant;
 
 
 char * nom_repertoire_courant(char *courant){
@@ -145,9 +142,12 @@ int cd(char *path){
 
     if(chdir(path)!=0){
         perror("cd");
+            repCourant=construirePath();
+
         return 1; //echec
     }
-    
+    repCourant=construirePath();
+
     return 0; //reussi
 }
 
@@ -176,39 +176,8 @@ void freelastVR(){
 int estCommandeInter(char *cmd){
     if(strcmp(cmd,"cd")==0 ||
     strcmp(cmd,"?")==0 ||
-    strcmp(cmd,"pwd")==0){
+    strcmp(cmd,"pwd")==0 || strcmp(cmd,"exit")==0){
         return 1;
     }
     return 0;
 }
-/*int main (int argc , char **argv){
-    while(1){
-        char *s=readline("Entrer votre code :$ ");
-        
-        set_word *e=cons_index(s); // ensemble de mot de la commande
-        if(estCommandeInter(e->names[0])){
-            if(strcmp(e->names[0],"cd")==0){
-                if(e->nbr>=2){
-                    // cd ref ou cd -
-                    majlastVR(cd(e->names[1]));
-                }else{
-                    // cd (sans parametre)
-                    majlastVR(cd(""));
-                }
-            }else if(strcmp(e->names[0],"?")==0){
-                afficheLastVR();
-            }else if(strcmp(e->names[0],"pwd")==0){
-                majlastVR(pwd());
-            }
-        
-        }
-        
-        print_index(e);
-        free_index(e); 
-        free_index(e);
-        free(s);
-    }
-
-    freelastVR(valR);
-
-}*/

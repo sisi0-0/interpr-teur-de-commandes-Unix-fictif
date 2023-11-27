@@ -92,7 +92,7 @@ set_word *cons_index(const char *s){
   set_word *pi=malloc(sizeof(set_word));
   
   pi->nbr=nbr_names(s);
-  pi->names=malloc((pi->nbr)*sizeof(char *));
+  pi->names=malloc((pi->nbr)*sizeof(char *)+1);
   
   int l=0;
   char *tmp=(char*)s;
@@ -100,7 +100,8 @@ set_word *cons_index(const char *s){
     tmp=next_name(tmp+l,i==0);
     pi->names[i]=extract_name(tmp,&l);
   }
-  
+  pi->names[pi->nbr]=NULL;
+  pi->nbr++;
   return pi;
   
 }
