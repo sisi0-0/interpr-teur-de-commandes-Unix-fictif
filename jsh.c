@@ -18,15 +18,13 @@ int main (void){
     repCourant = construirePath();
     rl_outstream = stderr;
 
-    // jsh ignore les signal suivant 
+    // jsh ignore les signal suivants
     signal(SIGINT,NULL);
     signal(SIGTERM,NULL);
     signal(SIGTTIN,NULL);
     signal(SIGQUIT,NULL);
     signal(SIGTTOU,NULL);
     signal(SIGTSTP,NULL);
-
-
 
     do {
         rl_outstream = stderr;
@@ -46,10 +44,11 @@ int main (void){
             // qui permet d'enregistrer la derniere valeur de retour de la commande.
              
                 free(line);
+
                 if(estCommandeInter(cmd->names[0])){
                     vr=traitement_cmdInter(cmd->names,cmd->nbr);
                 }else{
-                    //pour creer une processus fils 
+                    //creer un processus fils si c'est une commande externe 
                     if(fork()==0){
                         vr=traitement_cmdExtern(cmd->names);  
                         free_index(cmd); 

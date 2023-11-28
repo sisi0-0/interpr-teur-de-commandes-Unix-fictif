@@ -131,6 +131,7 @@ int cd(char *path){
     int vr=0;
     char tmp[PATH_MAX]="";
     sprintf(tmp,"%s",path);
+
     if(precRepTravail==NULL){
         majPrecRepTravail();
     }
@@ -151,11 +152,14 @@ int cd(char *path){
    /*if(strcmp(path,"-")==0){
         printf("apres majPrecTravail valeur de path avec cd - :%s\n",tmp);
     }
-*/
+*/  
+    printf("valeur de path donné en argument %s avant chdir\n",tmp);
     if(chdir(tmp)!=0){
         perror("cd");
         vr=1;
     }else{
+        getcwd(tmp,PATH_MAX);
+        printf("la variable environnement pwd %s apres chdir\n",tmp);
         majrepcourant();
     }
     return vr;
