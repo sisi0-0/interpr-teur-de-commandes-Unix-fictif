@@ -49,6 +49,8 @@ int main (void){
             free_index(cmd);
             free(line);
 
+        }else{
+            break;
         }
        
     } while (stop!=0);
@@ -56,7 +58,8 @@ int main (void){
     if(valR!=NULL){
         vr=valR->v;
     }
-    
+    free(repCourant);
+    free(precRepTravail);
     freelastVR();
 
     return vr;
@@ -119,12 +122,7 @@ int traitement_cmdInter(char **arg, int nb){
     if (strcmp(arg[0],"cd")==0){
         //soucis dans la commande cd
         // change le repCourant mais pas correctement
-        if(arg[1]!=NULL){
-            return cd(arg[1]);
-
-        }else{
-            return cd("");
-        } 
+        cd(arg[1]);
        
     }
     else if (strcmp(arg[0],"pwd")==0){
@@ -144,13 +142,15 @@ int traitement_cmdInter(char **arg, int nb){
 int traitement_cmdExtern(char **arg){
    // processus fils
    if(fork()==0){
-        execvp(arg[0],arg);
-        perror("command externe");
-        exit(1);
+        if(execvp(arg[0],arg)==-1){
+            return 1;
+        }
+        
    }else{ //procesus pere
         int status=0;
         wait(&status);
-        return status;
+        int fils_vr=WEXITSTATUS(status);
+        return fils_vr;
    }
    
 }

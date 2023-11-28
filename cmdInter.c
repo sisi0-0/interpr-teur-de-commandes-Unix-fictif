@@ -1,6 +1,7 @@
 #include "cmdInter.h"
+#include <linux/limits.h>
 
-static char precRepTravail[PATH_MAX]="";
+char *precRepTravail;
 char *repCourant;
 extern lastV * valR;
 
@@ -116,6 +117,11 @@ int pwd(){
 }
 
 void majPrecRepTravail(){
+    if(precRepTravail==NULL){
+        precRepTravail=malloc(PATH_MAX);
+        assert(precRepTravail!=NULL);
+        
+    }
     sprintf(precRepTravail,"%s",repCourant);
 }
 
@@ -124,16 +130,17 @@ void majPrecRepTravail(){
 int cd(char *path){
     // eviter le cas ou si la premier appel de  commande de cd est cd - .
     int vr=0;
-    if(strlen(precRepTravail)==0){
+    if(precRepTravail==NULL){
         majPrecRepTravail();
     }
     // si j'ai cd 
-    if(strlen(path)==0){
+    if(path==NULL){
         path=getenv("HOME");
     }
     else
     if(strcmp(path,"-")==0){
-        sprintf(path,"%s",precRepTravail);
+        path=precRepTravail;
+        printf("valeur de path avec cd - :%s\n",path);
     }
     // avant de se deplacer dans le targer rep 
     //j'enregistre mon adresse de rep de travail courant 
@@ -190,8 +197,7 @@ int estUnNombre(char *s){
 }
 int myexit(char *val){
     if(val==NULL){
-        majlastVR(0);
-        return 0;
+        return valR->v;
     }else{
         if(estUnNombre(val)){
             int vr=atoi(val);

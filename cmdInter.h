@@ -8,6 +8,7 @@
 #include "setword.h"
 
 extern char *repCourant;
+extern char *precRepTravail;
 
 extern char * nom_repertoire_courant(char *);
 extern int estRacine(char *);
