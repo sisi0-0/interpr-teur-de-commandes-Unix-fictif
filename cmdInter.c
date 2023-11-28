@@ -27,7 +27,7 @@ char * nom_repertoire_courant(char *courant){
         sprintf(ref,"%s/%s",tmp,entry->d_name);
         //printf("%s\n",ref);
         lstat(ref,&st2);
-        if(st1.st_ino==st2.st_ino){
+        if(st1.st_ino==st2.st_ino && st1.st_nlink==st2.st_nlink){
             break;
         }
     }
