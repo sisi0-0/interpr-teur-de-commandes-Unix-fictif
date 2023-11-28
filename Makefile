@@ -10,9 +10,9 @@ EXEC= jsh
 all :$(EXEC)
 
 %.o: %.c $(DEPS)
-	$(CC) $(CFLAGS) -c $< 
+	$(CC) $(DEBUG) $(CFLAGS) -c $< 
 
 jsh: $(OBJET) 
-	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
+	$(CC) $(DEBUG) $(CFLAGS) -o $@ $^ $(LIBS)
 clean :
 	rm -rf $(EXEC) *.o

@@ -1,10 +1,10 @@
 #ifndef LASTRV_H
 #define LASTRV_H
-struct lastRV
+struct lastV
 {
     int v;
-};typedef struct lastRV lastRV;
+};typedef struct lastV lastV;
 
-static lastRV *valR=NULL;
+extern lastV * valR;
 
 #endif

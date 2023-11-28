@@ -5,27 +5,61 @@
 
 #define LIMIT_PROMPT 30
 
-char * prompt(int, char **);
-void recup_line(set_word *);
 
-void traitement_cmdInter(char **arg,int nb);
-void traitement_cmdExtern(char **arg);
+char * prompt(int, char **);
+int recup_line(set_word *);
+
+int traitement_cmdInter(char **arg,int nb);
+int traitement_cmdExtern(char **arg);
 
 int stop=1;
+lastV *valR=NULL;
 
 int main (void){
     repCourant = construirePath();
     rl_outstream = stderr;
-    set_word * cmd=malloc(sizeof(set_word));
+    int vr=0;
+
+    // jsh ignore les signal suivant 
+    signal(SIGINT,NULL);
+    signal(SIGTERM,NULL);
+    signal(SIGTTIN,NULL);
+    signal(SIGQUIT,NULL);
+    signal(SIGTTOU,NULL);
+    signal(SIGTSTP,NULL);
+
+
 
     do {
-        char *line = readline(prompt(0,NULL));
-        cmd=cons_index(line);
-        recup_line(cmd);
-        free(line);
-    } while (stop!=0);
+        char *s=prompt(0,NULL);
+        char *line = readline(s);
+        free(s);
+        if(line !=NULL && strlen(line)>0){
+        //cons_index crée une structure qui contient deux champs 
+        // champs size de type int qui indique la taille du tableau names
+        // champs names de type char ** qui est un tableau qui contient 
+        // qui contient tous les mots extrait de chaine
+            set_word *cmd=cons_index(line);
+        // recup_line traite la commande recu puis retourne
+        // puis retourne la valeur de retour de la commande traité 
+        // qui est ensuite enregistrer dans un structure de type lastRV
+        // qui permet d'enregistrer la derniere valeur de retour de la commande.
+             
+            majlastVR(recup_line(cmd));
+            free_index(cmd);
+            free(line);
 
-    return 0;
+        }
+       
+    } while (stop!=0);
+    //printf("adresse de valR : %p et sa valeur : %d",valR,valR->v);
+    if(valR!=NULL){
+        vr=valR->v;
+    }
+    
+    freelastVR();
+
+    return vr;
   
 }
 
@@ -33,17 +67,25 @@ int main (void){
 
 char *prompt(int jobs, char **cmd){
     char *res = malloc(sizeof(char)*PATH_MAX);
-    memcpy(res, "\001", sizeof(char));
-    sprintf(res,"\033[33m[%d] ", jobs );
+    // si on veut utiliser memecpy il faut que les deux zone soient alloué
+    //memcpy(res, "\001", sizeof(char));
+    sprintf(res,"\001");
+    char couleur[20];
+
+    sprintf(couleur,"\033[33m[%d]", jobs );
+    strcat(res,couleur);
+    //printf("test1:%s?\n",res);
     char prompt[LIMIT_PROMPT];
+    prompt[0]='\0';
 
     if(strlen(repCourant)>=LIMIT_PROMPT){
         sprintf(prompt, "%s", "...");
         strcat(prompt, repCourant+(strlen(repCourant)-20));
     } else strcat(prompt, repCourant);
+    //printf("promp val :%s\n",prompt);
 
     char *tmp = malloc(sizeof(char)*PATH_MAX);
-    sprintf(tmp, "\033[36m %s\033[00m", prompt);
+    sprintf(tmp, "\033[36m%s\033[00m", prompt);
     strcat(res, tmp);
     if(cmd !=NULL){
         char const *c = (cmd[2]==NULL)? "" : cmd[2];
@@ -61,49 +103,54 @@ char *prompt(int jobs, char **cmd){
 
 // cette focntion sert à récupérer la ligne de commande 
 // et de traiter les différente commande
-void recup_line(set_word *cmd){
+int recup_line(set_word *cmd){
 
     if(estCommandeInter(cmd->names[0])){
-        traitement_cmdInter(cmd->names, cmd->nbr);
+        return traitement_cmdInter(cmd->names, cmd->nbr);
     } else {
-        traitement_cmdExtern(cmd->names);
-        wait(NULL);
+        return traitement_cmdExtern(cmd->names);
     }
-
 }
 
 // permet d'appeler les commandes internes
 
-void traitement_cmdInter(char **arg, int nb){
+int traitement_cmdInter(char **arg, int nb){
+
     if (strcmp(arg[0],"cd")==0){
         //soucis dans la commande cd
         // change le repCourant mais pas correctement
-        if(arg[1]!=NULL) cd(arg[1]);
-        else cd("");
+        if(arg[1]!=NULL){
+            return cd(arg[1]);
+
+        }else{
+            return cd("");
+        } 
        
     }
-    else if (strcmp(arg[0],"pwd")==0) pwd();
-    else if (strcmp(arg[0],"?")==0){
-        if(fork()==0){
-            // en attente de la fonction
-            exit(0);
-        }
+    else if (strcmp(arg[0],"pwd")==0){
+        return pwd();
+    }else if (strcmp(arg[0],"?")==0){
+        return afficheLastVR();
     }
     else if (strcmp(arg[0],"exit")==0){
-        if(fork()==0){
-            // en attente de la fonction
-            exit(0);
-        }
         stop=0;
+        return myexit(arg[1]);
+    }else{
+        return 1;
     }
     
 }
 //sert au traitement des fonction externe
-void traitement_cmdExtern(char **arg){
-   // pid_t pid;
+int traitement_cmdExtern(char **arg){
+   // processus fils
    if(fork()==0){
         execvp(arg[0],arg);
         perror("command externe");
         exit(1);
+   }else{ //procesus pere
+        int status=0;
+        wait(&status);
+        return status;
    }
+   
 }

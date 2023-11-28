@@ -12,6 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
+#include <sys/wait.h>
+#include <signal.h>
 
 
 #endif

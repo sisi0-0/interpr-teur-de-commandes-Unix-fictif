@@ -2,7 +2,7 @@
 
 static char precRepTravail[PATH_MAX]="";
 char *repCourant;
-
+extern lastV * valR;
 
 char * nom_repertoire_courant(char *courant){
 
@@ -104,32 +104,30 @@ char *construirePath(){
 
 
 int pwd(){
-    
-    char *path=construirePath();
-    if(path==NULL){
-        return 1;
+    if(repCourant==NULL){
+        repCourant=construirePath();
+        if(repCourant==NULL){
+            return 1;
+        }
     }
-    printf("%s\n",path);
-
-    free(path);
-    return 0; // reussi
+    printf("%s\n",repCourant);
+    return 0;
     
 }
 
 void majPrecRepTravail(){
-    char *p=construirePath();
-    sprintf(precRepTravail,"%s",p);
-    free(p);
+    sprintf(precRepTravail,"%s",repCourant);
 }
 
 
 
 int cd(char *path){
     // eviter le cas ou si la premier appel de  commande de cd est cd - .
+    int vr=0;
     if(strlen(precRepTravail)==0){
         majPrecRepTravail();
     }
-    
+    // si j'ai cd 
     if(strlen(path)==0){
         path=getenv("HOME");
     }
@@ -137,41 +135,76 @@ int cd(char *path){
     if(strcmp(path,"-")==0){
         sprintf(path,"%s",precRepTravail);
     }
-    // avant de se deplacer dans le targer rep j'enregistre mon adresse de rep de travail courant qui est devenue apres mon rep de travail precedent
+    // avant de se deplacer dans le targer rep 
+    //j'enregistre mon adresse de rep de travail courant 
+    //qui est devenue apres mon rep de travail precedent
     majPrecRepTravail();
 
     if(chdir(path)!=0){
         perror("cd");
-            repCourant=construirePath();
-
-        return 1; //echec
+        vr=1;
+    }else{
+        majrepcourant();
     }
-    repCourant=construirePath();
-
-    return 0; //reussi
+    return vr;
 }
 
 int majlastVR(int v){
    if(valR==NULL){
-    valR=malloc(sizeof(lastRV));
-    if(valR==NULL){
-        return 1;
-    }
+    valR=malloc(sizeof(lastV));
+    assert(valR!=NULL);
    }
    valR->v=v;
    return 0;
 }
-void afficheLastVR(){
+// focntion ?
+int afficheLastVR(){
     if(valR==NULL){
         printf("?:aucune commande est exécuté\n ");
+        return 1;
     }else{
         printf("%d\n",valR->v);
+        return 0;
     }
 }
 
 void freelastVR(){
     free(valR);
 }
+void majrepcourant(){
+    // comme contruirePath retourne une adresse memoire alloué 
+    //qui strocker la ref absolue de repertoire de travail courant 
+    //donc il est imperativement que si on fait une maj ,il faut liberer la memoire allouée auparavant.
+    if(repCourant!=NULL){
+        free(repCourant);
+    }
+    repCourant=construirePath();
+}
+int estUnNombre(char *s){
+    for(size_t i=0;s[i]!='\0';i++){
+        if(!isdigit(s[i])){
+            return 0;
+        }
+    }
+    return 1;
+}
+int myexit(char *val){
+    if(val==NULL){
+        majlastVR(0);
+        return 0;
+    }else{
+        if(estUnNombre(val)){
+            int vr=atoi(val);
+            majlastVR(vr);
+            return vr;
+        }else{
+            return 1;
+        }
+    
+    }
+    
+}
+
 
 int estCommandeInter(char *cmd){
     if(strcmp(cmd,"cd")==0 ||
@@ -181,3 +214,4 @@ int estCommandeInter(char *cmd){
     }
     return 0;
 }
+

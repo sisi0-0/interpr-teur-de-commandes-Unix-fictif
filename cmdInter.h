@@ -16,8 +16,9 @@ extern char *construirePath();
 extern int pwd();
 extern int cd(char *);
 extern int majlastVR(int);
-extern void afficheLastVR(); 
+extern int afficheLastVR(); 
 extern void freelastVR();
+extern int myexit(char *);
 extern int estCommandeInter(char *);
-
+extern void majrepcourant();
 #endif
