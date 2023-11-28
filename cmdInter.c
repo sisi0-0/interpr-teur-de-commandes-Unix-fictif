@@ -7,7 +7,7 @@ char *repCourant;
 char * nom_repertoire_courant(char *courant){
 
     struct stat st1,st2; // st1 pour savoir inoeud de repertoire courant , et st2 pour  parcourir les fichiers de dossier parents pour trouver le nom du repertoire courant
-    stat(courant,&st1);
+    lstat(courant,&st1);
 
     char tmp[PATH_MAX]; // une copie de de courant  pour ne pas modifier la valeur de courant
     strcpy(tmp,courant);
@@ -25,7 +25,8 @@ char * nom_repertoire_courant(char *courant){
     
     while((entry=readdir(dirp))){
         sprintf(ref,"%s/%s",tmp,entry->d_name);
-        stat(ref,&st2);
+        //printf("%s\n",ref);
+        lstat(ref,&st2);
         if(st1.st_ino==st2.st_ino){
             break;
         }
@@ -37,11 +38,11 @@ char * nom_repertoire_courant(char *courant){
 
 int estRacine(char *courant){
     struct stat stracine,stcourant;
-    if(stat("/",&stracine)!=0){
+    if(lstat("/",&stracine)!=0){
         perror("estRacine");
         exit(1);
     }
-    if(stat(courant,&stcourant)!=0){
+    if(lstat(courant,&stcourant)!=0){
         perror("estRacine");
         exit(1);
     }
@@ -153,13 +154,13 @@ int cd(char *path){
         printf("apres majPrecTravail valeur de path avec cd - :%s\n",tmp);
     }
 */  
-    printf("valeur de path donné en argument %s avant chdir\n",tmp);
+    //printf("valeur de path donné en argument %s avant chdir\n",tmp);
     if(chdir(tmp)!=0){
         perror("cd");
         vr=1;
     }else{
-        getcwd(tmp,PATH_MAX);
-        printf("la variable environnement pwd %s apres chdir\n",tmp);
+        /*getcwd(tmp,PATH_MAX);
+        printf("la variable environnement pwd %s apres chdir\n",tmp);*/
         majrepcourant();
     }
     return vr;
