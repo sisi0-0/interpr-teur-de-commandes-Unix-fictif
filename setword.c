@@ -92,7 +92,7 @@ set_word *cons_index(const char *s){
   set_word *pi=malloc(sizeof(set_word));
   
   pi->nbr=nbr_names(s);
-  pi->names=malloc((pi->nbr)*sizeof(char *)+1);
+  pi->names=malloc(((pi->nbr)+1)*sizeof(char *));
   
   int l=0;
   char *tmp=(char*)s;

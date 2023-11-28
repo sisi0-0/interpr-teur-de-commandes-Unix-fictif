@@ -1,6 +1,4 @@
 #include "necessaryBib.h"
-#include <readline/readline.h>
-#include <readline/history.h>
 #include "cmdInter.h"
 
 #define LIMIT_PROMPT 30
@@ -13,12 +11,12 @@ int traitement_cmdInter(char **arg,int nb);
 int traitement_cmdExtern(char **arg);
 
 int stop=1;
-lastV *valR=NULL;
+int vr=0;
+//int fils=0;
 
 int main (void){
     repCourant = construirePath();
     rl_outstream = stderr;
-    int vr=0;
 
     // jsh ignore les signal suivant 
     signal(SIGINT,NULL);
@@ -31,36 +29,50 @@ int main (void){
 
 
     do {
+        rl_outstream = stderr;
         char *s=prompt(0,NULL);
         char *line = readline(s);
         free(s);
-        if(line !=NULL && strlen(line)>0){
-        //cons_index crée une structure qui contient deux champs 
-        // champs size de type int qui indique la taille du tableau names
-        // champs names de type char ** qui est un tableau qui contient 
-        // qui contient tous les mots extrait de chaine
-            set_word *cmd=cons_index(line);
-        // recup_line traite la commande recu puis retourne
-        // puis retourne la valeur de retour de la commande traité 
-        // qui est ensuite enregistrer dans un structure de type lastRV
-        // qui permet d'enregistrer la derniere valeur de retour de la commande.
+        if(line !=NULL){
+            if(strlen(line)>0){
+                //cons_index crée une structure qui contient deux champs 
+            // champs size de type int qui indique la taille du tableau names
+            // champs names de type char ** qui est un tableau qui contient 
+            // qui contient tous les mots extrait de chaine
+                set_word *cmd=cons_index(line);
+            // recup_line traite la commande recu puis retourne
+            // puis retourne la valeur de retour de la commande traité 
+            // qui est ensuite enregistrer dans un structure de type lastRV
+            // qui permet d'enregistrer la derniere valeur de retour de la commande.
              
-            majlastVR(recup_line(cmd));
-            free_index(cmd);
-            free(line);
+                free(line);
+                if(estCommandeInter(cmd->names[0])){
+                    vr=traitement_cmdInter(cmd->names,cmd->nbr);
+                }else{
+                    //pour creer une processus fils 
+                    if(fork()==0){
+                        vr=traitement_cmdExtern(cmd->names);  
+                        free_index(cmd); 
+                        break;                 
+                    }else{ //procesus pere
+                        int status=0;
+                        wait(&status);
+                        int fils_vr=WEXITSTATUS(status);
+                        vr=fils_vr;
+                    }
+                }
+                
+                free_index(cmd);
+            }
+        
 
         }else{
             break;
         }
-       
+   
     } while (stop!=0);
-    //printf("adresse de valR : %p et sa valeur : %d",valR,valR->v);
-    if(valR!=NULL){
-        vr=valR->v;
-    }
     free(repCourant);
     free(precRepTravail);
-    freelastVR();
 
     return vr;
   
@@ -117,22 +129,30 @@ int recup_line(set_word *cmd){
 
 // permet d'appeler les commandes internes
 
+
+
 int traitement_cmdInter(char **arg, int nb){
 
     if (strcmp(arg[0],"cd")==0){
         //soucis dans la commande cd
         // change le repCourant mais pas correctement
-        cd(arg[1]);
+        return cd(arg[1]);
        
     }
     else if (strcmp(arg[0],"pwd")==0){
         return pwd();
     }else if (strcmp(arg[0],"?")==0){
-        return afficheLastVR();
+        printf("%d\n",vr);
+        return 0;
     }
     else if (strcmp(arg[0],"exit")==0){
         stop=0;
-        return myexit(arg[1]);
+        if(arg[1]==NULL){
+            return vr;
+        }else{
+            return myexit(arg[1]);
+        }
+        
     }else{
         return 1;
     }
@@ -141,16 +161,9 @@ int traitement_cmdInter(char **arg, int nb){
 //sert au traitement des fonction externe
 int traitement_cmdExtern(char **arg){
    // processus fils
-   if(fork()==0){
-        if(execvp(arg[0],arg)==-1){
-            return 1;
-        }
-        
-   }else{ //procesus pere
-        int status=0;
-        wait(&status);
-        int fils_vr=WEXITSTATUS(status);
-        return fils_vr;
-   }
+    //fils=1;
+    execvp(arg[0],arg);
+    perror(arg[0]);
+    return 1;
    
 }

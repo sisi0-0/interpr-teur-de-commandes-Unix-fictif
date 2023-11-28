@@ -3,7 +3,6 @@
 
 char *precRepTravail;
 char *repCourant;
-extern lastV * valR;
 
 char * nom_repertoire_courant(char *courant){
 
@@ -130,24 +129,30 @@ void majPrecRepTravail(){
 int cd(char *path){
     // eviter le cas ou si la premier appel de  commande de cd est cd - .
     int vr=0;
+    char tmp[PATH_MAX]="";
+    sprintf(tmp,"%s",path);
     if(precRepTravail==NULL){
         majPrecRepTravail();
     }
     // si j'ai cd 
     if(path==NULL){
-        path=getenv("HOME");
+        char *s=getenv("HOME");
+        sprintf(tmp,"%s",s);
     }
     else
     if(strcmp(path,"-")==0){
-        path=precRepTravail;
-        printf("valeur de path avec cd - :%s\n",path);
+        sprintf(tmp,"%s",precRepTravail);
     }
     // avant de se deplacer dans le targer rep 
     //j'enregistre mon adresse de rep de travail courant 
     //qui est devenue apres mon rep de travail precedent
     majPrecRepTravail();
 
-    if(chdir(path)!=0){
+   /*if(strcmp(path,"-")==0){
+        printf("apres majPrecTravail valeur de path avec cd - :%s\n",tmp);
+    }
+*/
+    if(chdir(tmp)!=0){
         perror("cd");
         vr=1;
     }else{
@@ -156,28 +161,8 @@ int cd(char *path){
     return vr;
 }
 
-int majlastVR(int v){
-   if(valR==NULL){
-    valR=malloc(sizeof(lastV));
-    assert(valR!=NULL);
-   }
-   valR->v=v;
-   return 0;
-}
-// focntion ?
-int afficheLastVR(){
-    if(valR==NULL){
-        printf("?:aucune commande est exécuté\n ");
-        return 1;
-    }else{
-        printf("%d\n",valR->v);
-        return 0;
-    }
-}
 
-void freelastVR(){
-    free(valR);
-}
+
 void majrepcourant(){
     // comme contruirePath retourne une adresse memoire alloué 
     //qui strocker la ref absolue de repertoire de travail courant 
@@ -196,17 +181,13 @@ int estUnNombre(char *s){
     return 1;
 }
 int myexit(char *val){
-    if(val==NULL){
-        return valR->v;
-    }else{
-        if(estUnNombre(val)){
+    if(estUnNombre(val)){
             int vr=atoi(val);
-            majlastVR(vr);
+            //majlastVR(vr);
+            //printf("exit %d\n",vr);
             return vr;
         }else{
             return 1;
-        }
-    
     }
     
 }

@@ -2,10 +2,6 @@
 #define CMDINTER_H
 
 #include "necessaryBib.h"
-#include "lastRV.h"
-#include <readline/readline.h>
-#include <readline/history.h>
-#include "setword.h"
 
 extern char *repCourant;
 extern char *precRepTravail;
