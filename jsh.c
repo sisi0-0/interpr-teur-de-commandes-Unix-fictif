@@ -17,7 +17,7 @@ int main (void){
     repCourant = construirePath();
     rl_outstream = stderr;
 
-    // jsh ignore les signal suivant 
+    // jsh ignore les signal suivants
     signal(SIGINT,NULL);
     signal(SIGTERM,NULL);
     signal(SIGTTIN,NULL);
@@ -36,6 +36,7 @@ int main (void){
             if(strlen(line)>0){
                 set_word *cmd=cons_index(line);
                 free(line);
+
                 if(estCommandeInter(cmd->names[0])){
                     vr=traitement_cmdInter(cmd->names,cmd->nbr);
                 }else{

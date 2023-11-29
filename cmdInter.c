@@ -8,7 +8,7 @@ char *repCourant;
 char * nom_repertoire_courant(char *courant){
 
     struct stat st1,st2;
-    stat(courant,&st1);
+    lstat(courant,&st1);
 
     char tmp[PATH_MAX];
     strcpy(tmp,courant);
@@ -26,8 +26,8 @@ char * nom_repertoire_courant(char *courant){
     
     while((entry=readdir(dirp))){
         sprintf(ref,"%s/%s",tmp,entry->d_name);
-        stat(ref,&st2);
-        if(st1.st_ino==st2.st_ino){
+        lstat(ref,&st2);
+        if(st1.st_ino==st2.st_ino && st1.st_dev==st2.st_dev){
             break;
         }
     }
@@ -39,11 +39,11 @@ char * nom_repertoire_courant(char *courant){
 // vérifie si le chemin passer en argument est celui du dossier racine ou non
 int estRacine(char *courant){
     struct stat stracine,stcourant;
-    if(stat("/",&stracine)!=0){
+    if(lstat("/",&stracine)!=0){
         perror("estRacine");
         exit(1);
     }
-    if(stat(courant,&stcourant)!=0){
+    if(lstat(courant,&stcourant)!=0){
         perror("estRacine");
         exit(1);
     }
@@ -131,6 +131,7 @@ int cd(char *path){
     int vr=0;
     char tmp[PATH_MAX]="";
     sprintf(tmp,"%s",path);
+
     if(precRepTravail==NULL){
         majPrecRepTravail();
     }
@@ -177,12 +178,10 @@ int estUnNombre(char *s){
 
 int myexit(char *val){
     if(estUnNombre(val)){
-            int vr=atoi(val);
-            //majlastVR(vr);
-            //printf("exit %d\n",vr);
-            return vr;
-        }else{
-            return 1;
+        //int vr=atoi(val);
+        return atoi(val);
+    }else{
+        return 1;
     }
     
 }
