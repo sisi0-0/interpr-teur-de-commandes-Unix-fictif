@@ -178,7 +178,6 @@ int estUnNombre(char *s){
 
 int myexit(char *val){
     if(estUnNombre(val)){
-        //int vr=atoi(val);
         return atoi(val);
     }else{
         return 1;
