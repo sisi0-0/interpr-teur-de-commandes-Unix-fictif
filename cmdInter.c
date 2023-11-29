@@ -1,15 +1,16 @@
 #include "cmdInter.h"
-#include <linux/limits.h>
 
 char *precRepTravail;
 char *repCourant;
 
+// construit le path du répertoire courant
+
 char * nom_repertoire_courant(char *courant){
 
-    struct stat st1,st2; // st1 pour savoir inoeud de repertoire courant , et st2 pour  parcourir les fichiers de dossier parents pour trouver le nom du repertoire courant
+    struct stat st1,st2;
     stat(courant,&st1);
 
-    char tmp[PATH_MAX]; // une copie de de courant  pour ne pas modifier la valeur de courant
+    char tmp[PATH_MAX];
     strcpy(tmp,courant);
     strcat(tmp,"/..");
 
@@ -35,6 +36,7 @@ char * nom_repertoire_courant(char *courant){
     return nomc; 
 }
 
+// vérifie si le chemin passer en argument est celui du dossier racine ou non
 int estRacine(char *courant){
     struct stat stracine,stcourant;
     if(stat("/",&stracine)!=0){
@@ -47,24 +49,21 @@ int estRacine(char *courant){
     }
     
     if(stracine.st_ino==stcourant.st_ino){
-        return 1; // Vrai
+        return 1;
     }
-    return 0; //False
+    return 0;
 
 }
-int  process_dir(char * courant,char *path){
 
-    
-    //si c'est racine j'arrete 
+
+int  process_dir(char * courant,char *path){
     if(estRacine(courant)){
         return 0;
-       
     }
 
     char tmp[PATH_MAX];
     strcpy(tmp,courant);
 
-    //si c'est pas racine je vais au repertoire parent puis je vais un appel recursive pour arriver jusqu'à parent
     strcat(courant,"/..");
    
     if(process_dir(courant,path)==1){
@@ -82,6 +81,7 @@ int  process_dir(char * courant,char *path){
     
 }
 
+//construit le chemin courant
 char *construirePath(){
 
     char *courant=malloc(PATH_MAX*sizeof(char));
@@ -93,7 +93,6 @@ char *construirePath(){
     sprintf(courant,".");
     path[0]='\0';
 
-
     if(process_dir(courant,path)==1){
         return NULL;
     }
@@ -102,6 +101,7 @@ char *construirePath(){
 }
 
 
+// fonction pwd
 
 int pwd(){
     if(repCourant==NULL){
@@ -115,26 +115,25 @@ int pwd(){
     
 }
 
+// permet de mettre à jour le dernier répertoire de travail
 void majPrecRepTravail(){
     if(precRepTravail==NULL){
         precRepTravail=malloc(PATH_MAX);
         assert(precRepTravail!=NULL);
-        
     }
     sprintf(precRepTravail,"%s",repCourant);
 }
 
 
+// commande cd
 
 int cd(char *path){
-    // eviter le cas ou si la premier appel de  commande de cd est cd - .
     int vr=0;
     char tmp[PATH_MAX]="";
     sprintf(tmp,"%s",path);
     if(precRepTravail==NULL){
         majPrecRepTravail();
     }
-    // si j'ai cd 
     if(path==NULL){
         char *s=getenv("HOME");
         sprintf(tmp,"%s",s);
@@ -143,15 +142,9 @@ int cd(char *path){
     if(strcmp(path,"-")==0){
         sprintf(tmp,"%s",precRepTravail);
     }
-    // avant de se deplacer dans le targer rep 
-    //j'enregistre mon adresse de rep de travail courant 
-    //qui est devenue apres mon rep de travail precedent
+  
     majPrecRepTravail();
 
-   /*if(strcmp(path,"-")==0){
-        printf("apres majPrecTravail valeur de path avec cd - :%s\n",tmp);
-    }
-*/
     if(chdir(tmp)!=0){
         perror("cd");
         vr=1;
@@ -161,17 +154,16 @@ int cd(char *path){
     return vr;
 }
 
-
+// permet de mettre à jour le path du répertoire courant
 
 void majrepcourant(){
-    // comme contruirePath retourne une adresse memoire alloué 
-    //qui strocker la ref absolue de repertoire de travail courant 
-    //donc il est imperativement que si on fait une maj ,il faut liberer la memoire allouée auparavant.
     if(repCourant!=NULL){
         free(repCourant);
     }
     repCourant=construirePath();
 }
+
+// vérifie si l'argument est un nombre
 int estUnNombre(char *s){
     for(size_t i=0;s[i]!='\0';i++){
         if(!isdigit(s[i])){
@@ -180,6 +172,9 @@ int estUnNombre(char *s){
     }
     return 1;
 }
+
+//fonction exit 
+
 int myexit(char *val){
     if(estUnNombre(val)){
             int vr=atoi(val);
@@ -192,7 +187,7 @@ int myexit(char *val){
     
 }
 
-
+// fonction qui vérifie la nature des commandes utilisé
 int estCommandeInter(char *cmd){
     if(strcmp(cmd,"cd")==0 ||
     strcmp(cmd,"?")==0 ||

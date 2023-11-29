@@ -12,7 +12,6 @@ int traitement_cmdExtern(char **arg);
 
 int stop=1;
 int vr=0;
-//int fils=0;
 
 int main (void){
     repCourant = construirePath();
@@ -26,8 +25,8 @@ int main (void){
     signal(SIGTTOU,NULL);
     signal(SIGTSTP,NULL);
 
-
-
+    /* la boucle qui permet de faire tourner le programme
+     jusqu'à ça condition d'arrêt*/
     do {
         rl_outstream = stderr;
         char *s=prompt(0,NULL);
@@ -35,26 +34,16 @@ int main (void){
         free(s);
         if(line !=NULL){
             if(strlen(line)>0){
-                //cons_index crée une structure qui contient deux champs 
-            // champs size de type int qui indique la taille du tableau names
-            // champs names de type char ** qui est un tableau qui contient 
-            // qui contient tous les mots extrait de chaine
                 set_word *cmd=cons_index(line);
-            // recup_line traite la commande recu puis retourne
-            // puis retourne la valeur de retour de la commande traité 
-            // qui est ensuite enregistrer dans un structure de type lastRV
-            // qui permet d'enregistrer la derniere valeur de retour de la commande.
-             
                 free(line);
                 if(estCommandeInter(cmd->names[0])){
                     vr=traitement_cmdInter(cmd->names,cmd->nbr);
                 }else{
-                    //pour creer une processus fils 
                     if(fork()==0){
                         vr=traitement_cmdExtern(cmd->names);  
                         free_index(cmd); 
                         break;                 
-                    }else{ //procesus pere
+                    }else{
                         int status=0;
                         wait(&status);
                         int fils_vr=WEXITSTATUS(status);
@@ -64,8 +53,6 @@ int main (void){
                 
                 free_index(cmd);
             }
-        
-
         }else{
             break;
         }
@@ -82,14 +69,11 @@ int main (void){
 
 char *prompt(int jobs, char **cmd){
     char *res = malloc(sizeof(char)*PATH_MAX);
-    // si on veut utiliser memecpy il faut que les deux zone soient alloué
-    //memcpy(res, "\001", sizeof(char));
     sprintf(res,"\001");
     char couleur[20];
 
     sprintf(couleur,"\033[33m[%d]", jobs );
     strcat(res,couleur);
-    //printf("test1:%s?\n",res);
     char prompt[LIMIT_PROMPT];
     prompt[0]='\0';
 
@@ -97,7 +81,6 @@ char *prompt(int jobs, char **cmd){
         sprintf(prompt, "%s", "...");
         strcat(prompt, repCourant+(strlen(repCourant)-20));
     } else strcat(prompt, repCourant);
-    //printf("promp val :%s\n",prompt);
 
     char *tmp = malloc(sizeof(char)*PATH_MAX);
     sprintf(tmp, "\033[36m%s\033[00m", prompt);
@@ -129,13 +112,9 @@ int recup_line(set_word *cmd){
 
 // permet d'appeler les commandes internes
 
-
-
 int traitement_cmdInter(char **arg, int nb){
 
     if (strcmp(arg[0],"cd")==0){
-        //soucis dans la commande cd
-        // change le repCourant mais pas correctement
         return cd(arg[1]);
        
     }
@@ -160,8 +139,6 @@ int traitement_cmdInter(char **arg, int nb){
 }
 //sert au traitement des fonction externe
 int traitement_cmdExtern(char **arg){
-   // processus fils
-    //fils=1;
     execvp(arg[0],arg);
     perror(arg[0]);
     return 1;
