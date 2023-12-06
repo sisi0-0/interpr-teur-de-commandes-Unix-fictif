@@ -114,6 +114,36 @@ size_t len_path(set_word *p){
   }
   return l;
 }
+// fonction récupere nb premiers elements du src.names 
+// ,les recopier dans un nouvelle set_word et retourner 
+// les nb premiers elements sont enlever ensuite de src
+set_word *truncSet(set_word *src,size_t nb){
+
+  //creer le nouveau set_word qui contient nb premiers element de src.
+  set_word *newS=malloc(sizeof(set_word));
+  assert(newS!=NULL);
+  newS->nbr=nb+1;
+  newS->names=malloc(sizeof(char*)*newS->nbr);
+  
+  for(size_t i=0;i<nb;i++){
+    newS->names[i]=src->names[i];
+  }
+  newS->names[nb]=NULL;
+
+
+   // trunquer le truc
+  char *tmp=src->names[nb];
+   for(size_t i=0;i<nb;i++){
+      free(src->names[i]);
+   }
+   src->names=tmp;
+
+   return newS;
+
+
+  
+}
+
 // convertion des données dans p->names en chaine de caractères 
 
 char *toString(set_word *p){

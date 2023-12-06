@@ -1,6 +1,7 @@
 #include "necessaryBib.h"
 #include "cmdInter.h"
 
+
 #define LIMIT_PROMPT 30
 
 
@@ -8,23 +9,29 @@ char * prompt(int, char **);
 int recup_line(set_word *);
 
 int traitement_cmdInter(char **arg,int nb);
-int traitement_cmdExtern(char **arg);
+int traitement_cmdExtern(set_word *cmd);
 
 int stop=1;
 int vr=0;
 //int fils=0;
 
+
 int main (void){
     repCourant = construirePath();
     rl_outstream = stderr;
+    
+
+    struct sigaction sa;
+    memset(&sa,0,sizeof(struct sigaction));
+    sa.sa_handler=SIG_IGN;
 
     // jsh ignore les signal suivants
-    signal(SIGINT,NULL);
-    signal(SIGTERM,NULL);
-    signal(SIGTTIN,NULL);
-    signal(SIGQUIT,NULL);
-    signal(SIGTTOU,NULL);
-    signal(SIGTSTP,NULL);
+    sigaction(SIGINT,&sa,NULL);
+    sigaction(SIGTERM,&sa,NULL);
+    sigaction(SIGTTIN,&sa,NULL);
+    sigaction(SIGQUIT,&sa,NULL);
+    sigaction(SIGTTOU,&sa,NULL);
+    sigaction(SIGTSTP,&sa,NULL);
 
     do {
         rl_outstream = stderr;
@@ -45,21 +52,7 @@ int main (void){
              
                 free(line);
 
-                if(estCommandeInter(cmd->names[0])){
-                    vr=traitement_cmdInter(cmd->names,cmd->nbr);
-                }else{
-                    //creer un processus fils si c'est une commande externe 
-                    if(fork()==0){
-                        vr=traitement_cmdExtern(cmd->names);  
-                        free_index(cmd); 
-                        break;                 
-                    }else{ //procesus pere
-                        int status=0;
-                        wait(&status);
-                        int fils_vr=WEXITSTATUS(status);
-                        vr=fils_vr;
-                    }
-                }
+               
                 
                 free_index(cmd);
             }
@@ -119,11 +112,29 @@ char *prompt(int jobs, char **cmd){
 // et de traiter les différente commande
 int recup_line(set_word *cmd){
 
-    if(estCommandeInter(cmd->names[0])){
+    /*if(estCommandeInter(cmd->names[0])){
         return traitement_cmdInter(cmd->names, cmd->nbr);
     } else {
-        return traitement_cmdExtern(cmd->names);
-    }
+        return traitement_cmdExtern(cmd);
+    }*/
+
+     if(estCommandeInter(cmd->names[0])){
+                    vr=traitement_cmdInter(cmd->names,cmd->nbr);
+                }else{
+                    //creer un processus fils si c'est une commande externe 
+                    if(fork()==0){
+                        vr=traitement_cmdExtern(cmd);  
+                        free_index(cmd); 
+                        break;                 
+                    }else{ //procesus pere
+                        int status=0;
+                        wait(&status);
+                        int fils_vr=WEXITSTATUS(status);
+                        vr=fils_vr;
+                    }
+                }
+
+
 }
 
 // permet d'appeler les commandes internes
@@ -158,11 +169,30 @@ int traitement_cmdInter(char **arg, int nb){
     
 }
 //sert au traitement des fonction externe
-int traitement_cmdExtern(char **arg){
+int traitement_cmdExtern(set_word *cmd){
    // processus fils
     //fils=1;
-    execvp(arg[0],arg);
-    perror(arg[0]);
+    execvp(cmd->names[0],cmd->names);
+    perror(cmd->names[0]);
     return 1;
    
+}
+int pos_caractère_special(set_word *cmd){
+    for(size_t i=0;i<cmd->nbr;i++){
+        if(strcmp(cmd->names[i],">")==0 ||
+         strcmp(cmd->names[i],"<")==0 ||
+         strcmp(cmd->names[i],">|")==0 ||
+         strcmp(cmd->names[i],">>")==0 ||
+         strcmp(cmd->names[i],"2>")==0 ||
+         strcmp(cmd->names[i],"2>|")==0 ||
+         strcmp(cmd->names[i],"2>>")==0 ||
+         strcmp(cmd->names[i],"|")==0 ||
+         strcmp(cmd->names[i],"&")==0
+         ){
+            return i;
+         }
+
+    }
+    // s'il n'existe pas de caractère special
+    return cmd->nbr;
 }
