@@ -67,7 +67,7 @@ char *extract_name(char *w,int *pl){
 
 
 void free_index(set_word *pi){
-  for (size_t i =0;i<pi->nbr;i++){
+  for (int i =0;i<pi->nbr;i++){
     free(pi->names[i]);
   }
   free(pi->names);
@@ -124,7 +124,7 @@ set_word *truncSet(set_word *src,size_t nb){
   assert(newS!=NULL);
   newS->nbr=nb+1;
   newS->names=malloc(sizeof(char*)*newS->nbr);
-  
+
   for(size_t i=0;i<nb;i++){
     newS->names[i]=src->names[i];
   }
@@ -132,11 +132,8 @@ set_word *truncSet(set_word *src,size_t nb){
 
 
    // trunquer le truc
-  char *tmp=src->names[nb];
-   for(size_t i=0;i<nb;i++){
-      free(src->names[i]);
-   }
-   src->names=tmp;
+    src->names=src->names+nb;
+    src->nbr-=nb;
 
    return newS;
 
