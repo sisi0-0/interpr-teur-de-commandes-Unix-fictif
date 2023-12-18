@@ -10,16 +10,31 @@ int recup_line(char *);
 
 int traitement_cmdInter(char** arg, int nb);
 int traitement_cmdExtern(set_word* cmd);
-void un_tour_au_jobtab();
-int stop = 1;
+void un_tour_au_jobtab();	
+int myexit(int r);
+
+int stop = 0;
 int vr = 0;
 //int fils=0;
 pid_t jobtab[200];
 char cmdtab[200][PATH_MAX];
 int sizetab=0;
+
 enum Etat{
 	Running,Stopped,Done
 };typedef enum Etat Etat;
+
+int myexit(int r){
+	un_tour_au_jobtab();
+	if(sizetab==0){
+		stop=1;
+		return r;
+	}else{
+		stop=0;
+		printf("des jobs en cours d'exécution\n");
+		return 1;
+	}
+}
 
 
 
@@ -27,7 +42,7 @@ int main(void) {
 	repCourant = construirePath();
 	memset(jobtab,0,sizeof(jobtab));
 	
-	rl_outstream = stderr;
+	//rl_outstream = stderr;
 
 
 	struct sigaction sa;
@@ -51,24 +66,22 @@ int main(void) {
 		add_history(line);
 		if (line != NULL) {
 			if (strlen(line) > 0) {
-				recup_line(line);
+				vr=recup_line(line);
 				if(vr!=0){
 					rl_outstream = stderr;
 				}
 				free(line);
 			}else{
 				printf("\n");
-				un_tour_au_jobtab();
 			}
 
 		}
 		else {
-			break;
-			
+			myexit(0);
 		}
+		un_tour_au_jobtab();
 		
-		
-		} while (stop != 0);
+		} while (!stop);
 
 		free(repCourant);
 		free(precRepTravail);
@@ -138,7 +151,6 @@ void affiche_job(int job,int etat,char *cmd){
 	 char *etatname=get_Enum_name(etat);
 	printf("[%d] %d %s %s\n",job+1,jobtab[job],etatname,cmd);
 	free(etatname);
-	
 
 }
 
@@ -159,12 +171,14 @@ void un_tour_au_jobtab(){
 	if(sizetab>0){
 		int status=0;
 		for(size_t i=0;i<sizetab;i++){
-			waitpid(jobtab[i],&status,WNOHANG);
-			if(WIFEXITED(status)){
+			if(waitpid(jobtab[i],&status,WNOHANG)!=0){
+				if(WIFEXITED(status)){
 				changementtab=1;
 				affiche_job(i,Done,cmdtab[i]);
 				sizetab--;
+				}
 			}
+			
 		}
 
 	}
@@ -175,7 +189,7 @@ void un_tour_au_jobtab(){
 // cette focntion sert à récupérer la ligne de commande 
 // et de traiter les différente commande
 int recup_line(char * line) {
-
+	int v;
 	set_word * cmd=cons_index(line);
 	if (estCommandeInter(cmd->names[0])) {
 		vr = traitement_cmdInter(cmd->names, cmd->nbr);
@@ -190,21 +204,20 @@ int recup_line(char * line) {
 		//creer un processus fils si c'est une commande externe 
 		int r;
 		if ((r=fork()) == 0) {
-			vr = traitement_cmdExtern(cmd);
+			v = traitement_cmdExtern(cmd);
 			free_index(cmd);
-			exit(vr);
+			exit(v);
 		}
 		else { //procesus pere
 			int status = 0;
 			if(!bg){
 				waitpid(r,&status,0);
 				int fils_vr = WEXITSTATUS(status);
-				vr = fils_vr;
+				v= fils_vr;
 			}else{
 				create_job(r,line);
-
 				affiche_job(sizetab-1,Running,line);
-				vr=0;
+				v=0;
 			}
 		}
 	}
@@ -231,20 +244,14 @@ int traitement_cmdInter(char** arg, int nb) {
 		return 0;
 		}
 	else if (strcmp(arg[0], "exit") == 0) {
-		stop = 0;
-		if (arg[1] == NULL) {
-			return vr;
-		}
-		else {
-			return myexit(arg[1]);
-		}
-
-		}
-	     else {
+		stop = 1;
+		int v=(arg[1]==NULL)?0:atoi(arg[1]);
+		return myexit(v);
+	}else {
 		return 1;
-		}
-
 	}
+
+}
 //sert au traitement des fonction externe
 int traitement_cmdExtern(set_word* cmd) {
 
@@ -274,8 +281,3 @@ int pos_caractère_special(set_word* cmd) {
 	return cmd->nbr;
 }
 
-
-int lancer_commande_en_fg(set_word * cmd){
-	return 1;
-	
-}

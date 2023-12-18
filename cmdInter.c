@@ -145,22 +145,13 @@ int cd(char *path){
     if(strcmp(path,"-")==0){
         sprintf(tmp,"%s",precRepTravail);
     }
-    // avant de se deplacer dans le targer rep 
-    //j'enregistre mon adresse de rep de travail courant 
-    //qui est devenue apres mon rep de travail precedent
+    
     majPrecRepTravail();
 
-   /*if(strcmp(path,"-")==0){
-        printf("apres majPrecTravail valeur de path avec cd - :%s\n",tmp);
-    }
-*/  
-    //printf("valeur de path donné en argument %s avant chdir\n",tmp);
     if(chdir(tmp)!=0){
         perror("cd");
         vr=1;
     }else{
-        /*getcwd(tmp,PATH_MAX);
-        printf("la variable environnement pwd %s apres chdir\n",tmp);*/
         majrepcourant();
     }
     return vr;
@@ -185,17 +176,15 @@ int estUnNombre(char *s){
     }
     return 1;
 }
-int myexit(char *val){
+/*int myexit(char *val){
     if(estUnNombre(val)){
             int vr=atoi(val);
-            //majlastVR(vr);
-            //printf("exit %d\n",vr);
             return vr;
         }else{
             return 1;
     }
     
-}
+}*/
 
 
 int estCommandeInter(char *cmd){

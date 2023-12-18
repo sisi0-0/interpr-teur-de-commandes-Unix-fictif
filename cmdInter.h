@@ -15,7 +15,7 @@ extern int cd(char *);
 extern int majlastVR(int);
 extern int afficheLastVR(); 
 extern void freelastVR();
-extern int myexit(char *);
+/*extern int myexit(char *);*/
 extern int estCommandeInter(char *);
 extern void majrepcourant();
 #endif
