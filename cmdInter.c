@@ -187,8 +187,8 @@ int myexit(char *val){
 
 // fonction qui vérifie la nature des commandes utilisé
 int estCommandeInter(char *cmd){
-    if(strcmp(cmd,"cd")==0 ||
-    strcmp(cmd,"?")==0 ||
+    if(strcmp(cmd,"cd")==0 || strcmp(cmd, "jobs")==0 ||
+    strcmp(cmd,"?")==0 || strcmp(cmd, "kill")==0 ||
     strcmp(cmd,"pwd")==0 || strcmp(cmd,"exit")==0){
         return 1;
     }

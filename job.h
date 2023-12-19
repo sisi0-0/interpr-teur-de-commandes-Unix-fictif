@@ -1,0 +1,54 @@
+#ifndef JOB_H
+#define JOB_H
+
+#include "necessaryBib.h"
+
+enum etat {RUNNING, DONE, STOPPED, DETACHED, KILLED}; // état des processus
+
+typedef struct noeudPid{
+    pid_t val;
+    int nbr_children;
+    struct noeudPid **childrens;
+} noeudPid; // un noeud dans dans l'arbre des pid pour chaque processus
+
+
+typedef struct arboPid{
+    noeudPid *racine;
+    struct arboPid *suiv;
+} arboPid;
+typedef struct listArbPid {
+    arboPid *premier;
+} listArbPid;
+
+typedef struct job{
+    int nb; // le numéro de processus
+    struct listArbPid *listpid; // liste d'arbre de pid de processus
+    enum etat etat; // etat des processus
+    set_word *cmd; //le nom de chaque commande qui appel le processus
+    struct job *suiv;
+    pid_t groupepid;
+} job;
+
+typedef struct Globaljob{
+    int nbJobs; // nombre total de job
+    job *premier; //premier job de la liste
+    job *dernier;
+} Globaljob;
+
+extern Globaljob * globalJobs;
+
+extern noeudPid *add_NoeudPid(pid_t p, int nbEnfent);
+extern void freeNoeud(noeudPid *no);
+extern arboPid *initArboPid(noeudPid *no);
+extern void freeArb(arboPid *arb);
+extern int myjobs(int j, char *op); //jobs [-t] [%job]
+extern void freeJobs(int numjob);
+extern enum etat recupEtat(int status);
+extern listArbPid *initListArbPid(pid_t p);
+extern void freeList(listArbPid *list);
+extern void add_Job( set_word* cmd, pid_t p);
+extern void initGlobalJob(void);
+extern void freeGlobaljobs(void);
+
+extern int mykill(int jp, int sig); // kill [-sig] %job ou kill [-sig] pid
+#endif
