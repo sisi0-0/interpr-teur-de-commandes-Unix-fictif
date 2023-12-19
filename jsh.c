@@ -1,5 +1,6 @@
 #include "necessaryBib.h"
 #include "cmdInter.h"
+#include "job.h"
 
 #define LIMIT_PROMPT 30
 
@@ -10,13 +11,19 @@ int recup_line(set_word *);
 int traitement_cmdInter(char **arg,int nb);
 int traitement_cmdExtern(char **arg);
 
-int stop=1;
-int vr=0;
-//int fils=0;
+static int stop=1;
+static int vr=0;
 
 int main (void){
     repCourant = construirePath();
     rl_outstream = stderr;
+	initGlobalJob(); //lui fonctin très bien
+
+	printf("global premier %d\n", globalJobs->premier->nb);
+	printf("groupe pid globla : %d\n", globalJobs->premier->groupepid);
+	printf("nb jobs total : %d\n", globalJobs->nbJobs);
+	printf("%d\n", (globalJobs->premier->suiv==NULL)); // ici tou va bien
+	myjobs(0, NULL); // segmentation fault
 
     // jsh ignore les signal suivants
     signal(SIGINT,NULL);
@@ -26,45 +33,21 @@ int main (void){
     signal(SIGTTOU,NULL);
     signal(SIGTSTP,NULL);
 
+    /* la boucle qui permet de faire tourner le programme
+     jusqu'à ça condition d'arrêt*/
     do {
+
         rl_outstream = stderr;
         char *s=prompt(0,NULL);
         char *line = readline(s);
         free(s);
         if(line !=NULL){
             if(strlen(line)>0){
-                //cons_index crée une structure qui contient deux champs 
-            // champs size de type int qui indique la taille du tableau names
-            // champs names de type char ** qui est un tableau qui contient 
-            // qui contient tous les mots extrait de chaine
                 set_word *cmd=cons_index(line);
-            // recup_line traite la commande recu puis retourne
-            // puis retourne la valeur de retour de la commande traité 
-            // qui est ensuite enregistrer dans un structure de type lastRV
-            // qui permet d'enregistrer la derniere valeur de retour de la commande.
-             
                 free(line);
-
-                if(estCommandeInter(cmd->names[0])){
-                    vr=traitement_cmdInter(cmd->names,cmd->nbr);
-                }else{
-                    //creer un processus fils si c'est une commande externe 
-                    if(fork()==0){
-                        vr=traitement_cmdExtern(cmd->names);  
-                        free_index(cmd); 
-                        break;                 
-                    }else{ //procesus pere
-                        int status=0;
-                        wait(&status);
-                        int fils_vr=WEXITSTATUS(status);
-                        vr=fils_vr;
-                    }
-                }
-                
+          	    vr= recup_line(cmd);
                 free_index(cmd);
             }
-        
-
         }else{
             break;
         }
@@ -81,14 +64,11 @@ int main (void){
 
 char *prompt(int jobs, char **cmd){
     char *res = malloc(sizeof(char)*PATH_MAX);
-    // si on veut utiliser memecpy il faut que les deux zone soient alloué
-    //memcpy(res, "\001", sizeof(char));
     sprintf(res,"\001");
     char couleur[20];
 
     sprintf(couleur,"\033[33m[%d]", jobs );
     strcat(res,couleur);
-    //printf("test1:%s?\n",res);
     char prompt[LIMIT_PROMPT];
     prompt[0]='\0';
 
@@ -96,7 +76,6 @@ char *prompt(int jobs, char **cmd){
         sprintf(prompt, "%s", "...");
         strcat(prompt, repCourant+(strlen(repCourant)-20));
     } else strcat(prompt, repCourant);
-    //printf("promp val :%s\n",prompt);
 
     char *tmp = malloc(sizeof(char)*PATH_MAX);
     sprintf(tmp, "\033[36m%s\033[00m", prompt);
@@ -118,25 +97,47 @@ char *prompt(int jobs, char **cmd){
 // cette focntion sert à récupérer la ligne de commande 
 // et de traiter les différente commande
 int recup_line(set_word *cmd){
+	if(estCommandeInter(cmd->names[0])){
+		return traitement_cmdInter(cmd->names,cmd->nbr);
+	}
+	int pipefd[2];
+	if(pipe(pipefd)==-1){
+		perror("pipe : ");
+		exit(1);
+	}
+	if((fork())==0){
+		close(pipefd[0]);
+		pid_t pid = getgid();
+		write(pipefd[1], &pid, sizeof(pid_t));
+		close(pipefd[1]);
+		vr=traitement_cmdExtern(cmd->names);  
+		free_index(cmd); 
+		return vr;                 
+	}else{
+		close(pipefd[1]);
+		int pidFils;
+		read(pipefd[0], &pidFils, sizeof(pid_t));
+		close(pipefd[0]);
+		printf("pid recu %d\n",pidFils );
+		puts("avant add jobs");
+		add_Job(cmd, pidFils);
+	puts("apres add jobs");
 
-    if(estCommandeInter(cmd->names[0])){
-        return traitement_cmdInter(cmd->names, cmd->nbr);
-    } else {
-        return traitement_cmdExtern(cmd->names);
-    }
+		int status=0;
+		wait(&status);
+		int fils_vr=WEXITSTATUS(status);
+		vr=fils_vr;
+
+	}
+	return 0;
 }
 
 // permet d'appeler les commandes internes
 
-
-
 int traitement_cmdInter(char **arg, int nb){
 
     if (strcmp(arg[0],"cd")==0){
-        //soucis dans la commande cd
-        // change le repCourant mais pas correctement
         return cd(arg[1]);
-       
     }
     else if (strcmp(arg[0],"pwd")==0){
         return pwd();
@@ -151,16 +152,30 @@ int traitement_cmdInter(char **arg, int nb){
         }else{
             return myexit(arg[1]);
         }
-        
+	} else if(strcmp(arg[0],"jobs")==0){
+		if(nb == 2){
+			return myjobs(*arg[1]+1, NULL);
+		}
+		return myjobs(0, NULL);
+	} else if(strcmp(arg[0],"kill")==0){
+		switch (nb){
+		case 2:
+			if(*arg[1]=='%') return mykill(*arg[1]+1, SIGTERM);
+			else return mykill(atoi(arg[1]), SIGTERM);
+		case 3:
+			if(*arg[2]=='%'){
+				return mykill(atoi(arg[1]), *arg[2]+1);
+			} else {
+				return mykill(atoi(arg[1]), atoi(arg[2]));
+			}
+		}
     }else{
         return 1;
     }
-    
+    return 0;
 }
 //sert au traitement des fonction externe
 int traitement_cmdExtern(char **arg){
-   // processus fils
-    //fils=1;
     execvp(arg[0],arg);
     perror(arg[0]);
     return 1;
