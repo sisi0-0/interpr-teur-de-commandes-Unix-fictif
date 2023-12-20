@@ -1,4 +1,5 @@
 #include "cmdInter.h"
+#include "job.h"
 
 char *precRepTravail;
 char *repCourant;
@@ -143,7 +144,7 @@ int cd(char *path){
     if(strcmp(path,"-")==0){
         sprintf(tmp,"%s",precRepTravail);
     }
-  
+    
     majPrecRepTravail();
 
     if(chdir(tmp)!=0){
@@ -173,22 +174,32 @@ int estUnNombre(char *s){
     }
     return 1;
 }
-
-//fonction exit 
-
-int myexit(char *val){
+/*int myexit(char *val){
     if(estUnNombre(val)){
-        return atoi(val);
-    }else{
-        return 1;
+            int vr=atoi(val);
+            return vr;
+        }else{
+            return 1;
     }
     
+}*/
+
+int myexit(int r,int *stop){
+	/*un_tour_au_jobtab();*/
+	if(globalJobs->nbJobs==0){
+		*(stop)=1;
+		return r;
+	}else{
+		*(stop)=0;
+		printf("des jobs en cours d'exécution\n");
+		return 1;
+	}
 }
 
 // fonction qui vérifie la nature des commandes utilisé
 int estCommandeInter(char *cmd){
-    if(strcmp(cmd,"cd")==0 ||
-    strcmp(cmd,"?")==0 ||
+    if(strcmp(cmd,"cd")==0 || strcmp(cmd, "jobs")==0 ||
+    strcmp(cmd,"?")==0 || strcmp(cmd, "kill")==0 ||
     strcmp(cmd,"pwd")==0 || strcmp(cmd,"exit")==0){
         return 1;
     }

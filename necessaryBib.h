@@ -14,7 +14,9 @@
 #include <string.h>
 #include <assert.h>
 #include <sys/wait.h>
+//#include <linux/signal.h>
 #include <signal.h>
+#include <linux/limits.h>
 #include <readline/readline.h>
 #include <readline/history.h>
 #include "setword.h"
