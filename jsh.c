@@ -31,9 +31,11 @@ int main(void) {
 	// initialiser la liste de job 
 	initGlobalJob(); 
     // ajout job test
-    set_word *test = cons_index("test1");
+	printf("debut\n");
+	set_word *test = cons_index("test1");
     pid_t pid = 123;
     add_Job(test, pid);
+	printf("pointeur de globalJObs Courant %p , pointeur de denier bloc %p \n",)
     printf("dernier num jsh: %d\n", globalJobs->dernier->nb);
     test = cons_index("test lulu");
     pid = 456;
@@ -43,7 +45,6 @@ int main(void) {
     test = cons_index("test liii");
     add_Job(test, pid);
         printf("dernier num jsh: %d\n", globalJobs->dernier->nb);
-
     //free_index(test);
 
 	struct sigaction sa;
@@ -87,6 +88,7 @@ int main(void) {
 			}
 		}
 		else {
+			break;
 			myexit(0,&stop);
 		}
 		/*un_tour_au_jobtab();*/
@@ -233,7 +235,7 @@ int recup_line(char * line) {
 				affiche_job(sizetab-1,Running,line);
 				v=0;
 				*/
-				add_Job(line,r);
+				add_Job(cmd,r);
 				affiche(globalJobs->dernier);
 				v=0;
 			}

@@ -70,13 +70,13 @@ void freeList(listArbPid *li){
     
 }
 
-void add_Job( char *cmd, pid_t p){
+void add_Job( set_word *cmd, pid_t p){
     job *j = malloc(sizeof(job));
     if(j==NULL){
         perror("addJob :");
         exit(1);
     }
-    sprintf(j->cmd,"%s",cmd);
+	j->cmd=cmd;
     j->suiv=NULL;
     j->etat = RUNNING;
     j->groupepid = getpgid(p);
@@ -90,8 +90,8 @@ void add_Job( char *cmd, pid_t p){
         globalJobs->dernier->suiv = j;
         globalJobs->dernier = j;
         // voir si sa ne change rien au nb du dernier
-            printf("dernier num job : %d\n", globalJobs->dernier->nb);
-         printf(" num job : %d\n", numjob);
+        printf("dernier num job : %d\n", globalJobs->dernier->nb);
+        printf(" num job : %d\n", numjob);
         numjob++;
         j->nb = numjob;
     }
@@ -310,4 +310,8 @@ int mykill(int jp, int sig){
 
 int estPid(int jp){
    return jp > globalJobs->dernier->nb;
+}
+
+int main(){
+	
 }
