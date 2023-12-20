@@ -158,3 +158,9 @@ char *toString(set_word *p){
   return s;
   
 }
+set_word* copie_set(set_word * cmd){
+	char *s=toString(cmd);
+	set_word * copie=cons_index(s);
+	free(s);
+	return copie;
+}

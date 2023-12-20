@@ -21,5 +21,6 @@ extern void free_index(set_word *);
 extern char *extract_name(char *,int *);
 extern size_t len_path(set_word *);
 extern char *toString(set_word *);
+extern set_word* copie_set(set_word *);
 
 #endif
