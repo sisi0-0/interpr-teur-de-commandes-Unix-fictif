@@ -95,6 +95,7 @@ void add_Job( char *cmd, pid_t p){
         perror("addJob :");
         exit(1);
     }
+
     sprintf(j->cmd,"%s",cmd);
     j->suiv=NULL;
     j->etat = RUNNING;
@@ -156,7 +157,7 @@ void freeJobs(int n){ // segemtation fault
 
             previous->suiv = tmp->suiv;
 
-            free(tmp->cmd);
+           // free(tmp->cmd);
             if(tmp->listpid!=NULL) freeList(tmp->listpid);
             free(tmp);
         }
@@ -171,7 +172,7 @@ void initGlobalJob(){
         perror("init Global job");
         exit(1);
     }
-    j->cmd=NULL;
+    j->cmd[0]='\0';
     j->listpid=NULL;
     j->suiv=NULL;
     j->etat = RUNNING;
@@ -238,20 +239,9 @@ int affiche(job * tmp){
     strcat(res,"\t");
     strcat(res, etat[tmp->etat]);
     strcat(res,"\t ");
-    char * str= malloc(sizeof(char)*2*tmp->cmd->nbr);
-    if(str==NULL){
-        perror("myjobs");
-        return 1;
-    }
-    sprintf(str, "%s ", tmp->cmd->names[0]);
-    for (size_t i = 1; i < tmp->cmd->nbr; i++){
-        strcat(str, " ");
-        strcat(str, tmp->cmd->names[i]);
-    }
-    strcat(res, str);
+    strcat(res, tmp->cmd);
     strcat(res,"\002");
     printf("%s \n", res);
-    free(str);
     free(res);
     return 0;
 }
@@ -331,9 +321,6 @@ int mykill(int jp, int sig){
         tmp->etat = STOPPED;
     }       
     vr = kill((pid_t) jp, SIGTERM);
-    affiche(tmp);
-    puts("dans le kill juste avant le free");
-    freeJobs(jp); //segmentation fault
     puts("fin kill");
     return vr;
 }

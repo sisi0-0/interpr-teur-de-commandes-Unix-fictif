@@ -38,7 +38,8 @@ int main(void) {
     do {
         rl_outstream = stderr;
         char *s=prompt(0,NULL);
-        recupEtat();
+        //recupEtat();
+        
         char *line = readline(s);
         free(s);
         if(line !=NULL){
@@ -143,7 +144,7 @@ int traitement_cmdInter(char **arg, int nb){
         if(arg[1]==NULL){
             return vr;
         }else{
-            return myexit(arg[1]);
+            return myexit(vr , &stop);
         }
         
     } else if(strcmp(arg[0],"jobs")==0){
