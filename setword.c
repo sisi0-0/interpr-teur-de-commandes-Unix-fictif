@@ -1,3 +1,4 @@
+
 #include "setword.h"
 
 
@@ -20,7 +21,6 @@ int nbr_names(const char *path){
     return nbr+1;
   }
   return nbr;
-  
   
 }
 // fonction qui sert à récupérer le nom suivant présent dans le chemin
@@ -67,7 +67,7 @@ char *extract_name(char *w,int *pl){
 
 
 void free_index(set_word *pi){
-  for (size_t i =0;i<pi->nbr;i++){
+  for (int i =0;i<pi->nbr;i++){
     free(pi->names[i]);
   }
   free(pi->names);
@@ -101,7 +101,6 @@ set_word *cons_index(const char *s){
     pi->names[i]=extract_name(tmp,&l);
   }
   pi->names[pi->nbr]=NULL;
-  pi->nbr=pi->nbr+1;
   return pi;
   
 }
@@ -114,6 +113,33 @@ size_t len_path(set_word *p){
   }
   return l;
 }
+// fonction récupere nb premiers elements du src.names 
+// ,les recopier dans un nouvelle set_word et retourner 
+// les nb premiers elements sont enlever ensuite de src
+set_word *truncSet(set_word *src,size_t nb){
+
+  //creer le nouveau set_word qui contient nb premiers element de src.
+  set_word *newS=malloc(sizeof(set_word));
+  assert(newS!=NULL);
+  newS->nbr=nb+1;
+  newS->names=malloc(sizeof(char*)*newS->nbr);
+
+  for(size_t i=0;i<nb;i++){
+    newS->names[i]=src->names[i];
+  }
+  newS->names[nb]=NULL;
+
+
+   // trunquer le truc
+    src->names=src->names+nb;
+    src->nbr-=nb;
+
+   return newS;
+
+
+  
+}
+
 // convertion des données dans p->names en chaine de caractères 
 
 char *toString(set_word *p){
