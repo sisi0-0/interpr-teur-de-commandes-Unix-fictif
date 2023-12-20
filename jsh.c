@@ -1,5 +1,6 @@
 #include "necessaryBib.h"
 #include "cmdInter.h"
+#include "job.h"
 
 
 #define LIMIT_PROMPT 30
@@ -11,44 +12,29 @@ int recup_line(char *);
 int traitement_cmdInter(char** arg, int nb);
 int traitement_cmdExtern(set_word* cmd);
 void un_tour_au_jobtab();	
-int myexit(int r);
 
-int stop = 0;
-int vr = 0;
-//int fils=0;
+
 pid_t jobtab[200];
 char cmdtab[200][PATH_MAX];
 int sizetab=0;
 
-enum Etat{
-	Running,Stopped,Done
-};typedef enum Etat Etat;
 
-int myexit(int r){
-	un_tour_au_jobtab();
-	if(sizetab==0){
-		stop=1;
-		return r;
-	}else{
-		stop=0;
-		printf("des jobs en cours d'exécution\n");
-		return 1;
-	}
-}
+
+static int stop=1;
+static int vr=0;
+
 
 
 
 int main(void) {
+	//initialiser le repertoire du travail 
 	repCourant = construirePath();
-	memset(jobtab,0,sizeof(jobtab));
-	
-	//rl_outstream = stderr;
-
+	// initialiser la liste de job 
+	initGlobalJob(); 
 
 	struct sigaction sa;
 	memset(&sa, 0, sizeof(struct sigaction));
 	sa.sa_handler = SIG_IGN;
-
 	// jsh ignore les signal suivants
 	sigaction(SIGINT, &sa, NULL);
 	sigaction(SIGTERM, &sa, NULL);
@@ -56,6 +42,7 @@ int main(void) {
 	sigaction(SIGQUIT, &sa, NULL);
 	sigaction(SIGTTOU, &sa, NULL);
 	sigaction(SIGTSTP, &sa, NULL);
+
 	rl_outstream = stderr;
 	do {
 		char* s = prompt(0, NULL);
@@ -71,9 +58,9 @@ int main(void) {
 			}
 		}
 		else {
-			myexit(0);
+			myexit(0,&stop);
 		}
-		un_tour_au_jobtab();
+		/*un_tour_au_jobtab();*/
 		
 		} while (!stop);
 
@@ -86,23 +73,20 @@ int main(void) {
 
 // l'affichage des lignes de commande et de leur execution
 
-char* prompt(int jobs, char** cmd) {
-	char* res = malloc(sizeof(char) * PATH_MAX);
-	sprintf(res, "\001");
-	char couleur[20];
+char *prompt(int jobs, char **cmd){
+    char *res = malloc(sizeof(char)*PATH_MAX);
+    sprintf(res,"\001");
+    char couleur[20];
 
-	sprintf(couleur, "\033[33m[%d]", jobs);
-	strcat(res, couleur);
-	//printf("test1:%s?\n",res);
-	char prompt[LIMIT_PROMPT];
-	prompt[0] = '\0';
+    sprintf(couleur,"\033[33m[%d]", jobs );
+    strcat(res,couleur);
+    char prompt[LIMIT_PROMPT];
+    prompt[0]='\0';
 
-	if (strlen(repCourant) >= LIMIT_PROMPT) {
-		sprintf(prompt, "%s", "...");
-		strcat(prompt, repCourant + (strlen(repCourant) - 20));
-		}
-	else strcat(prompt, repCourant);
-	//printf("promp val :%s\n",prompt);
+    if(strlen(repCourant)>=LIMIT_PROMPT){
+        sprintf(prompt, "%s", "...");
+        strcat(prompt, repCourant+(strlen(repCourant)-20));
+    } else strcat(prompt, repCourant);
 
 	char* tmp = malloc(sizeof(char) * PATH_MAX);
 	sprintf(tmp, "\033[36m%s\033[00m", prompt);
@@ -121,6 +105,7 @@ char* prompt(int jobs, char** cmd) {
 	return res;
 
 }
+/*
 char * get_Enum_name(Etat e){
 	char *s=malloc(10);
 	s[0]='\0';
@@ -139,14 +124,15 @@ char * get_Enum_name(Etat e){
 	}
 	return s;
 }
+*/
 
-void affiche_job(int job,int etat,char *cmd){
-     /*[nomero job] pid etat nomdelacommande*/
-	 char *etatname=get_Enum_name(etat);
+/*void affiche_job(int job,int etat,char *cmd){
+     /*[nomero job] pid etat nomdelacommande
+	char *etatname=get_Enum_name(etat);
 	printf("[%d] %d %s %s\n",job+1,jobtab[job],etatname,cmd);
 	free(etatname);
 
-}
+}*/
 
 int est_commnde_fg(set_word *cmd){
 	if(strcmp(cmd->names[cmd->nbr-2],"&")==0){
@@ -154,12 +140,15 @@ int est_commnde_fg(set_word *cmd){
 	}
 	return 0;
 }
+/*
 void create_job(pid_t id,char * cmd){
 	jobtab[sizetab]=id;
 	sprintf(cmdtab[sizetab],"%s",cmd);
 	sizetab++;
 
 }
+*/
+/*
 void un_tour_au_jobtab(){
 	int changementtab=0;
 	if(sizetab>0){
@@ -179,6 +168,7 @@ void un_tour_au_jobtab(){
 	//si il y a un changement il faut réorganiser la table.
 	
 }
+*/
 
 // cette focntion sert à récupérer la ligne de commande 
 // et de traiter les différente commande
@@ -209,51 +199,73 @@ int recup_line(char * line) {
 				int fils_vr = WEXITSTATUS(status);
 				v= fils_vr;
 			}else{
+				/*
 				create_job(r,line);
 				affiche_job(sizetab-1,Running,line);
+				v=0;
+				*/
+				add_Job(line,r);
+				affiche(globalJobs->dernier);
 				v=0;
 			}
 		}
 	}
 	free_index(cmd);
 	return v;
+
 }
 
 
-// permet d'appeler les commandes internes
 
-int traitement_cmdInter(char** arg, int nb) {
 
-	if (strcmp(arg[0], "cd") == 0) {
-		//soucis dans la commande cd
-		// change le repCourant mais pas correctement
-		return cd(arg[1]);
 
-	}
-	else if (strcmp(arg[0], "pwd") == 0) {
-		return pwd();
-		}
-	else if (strcmp(arg[0], "?") == 0) {
-		printf("%d\n", vr);
-		return 0;
-		}
-	else if (strcmp(arg[0], "exit") == 0) {
-		stop = 1;
+
+int traitement_cmdInter(char **arg, int nb){
+
+    if (strcmp(arg[0],"cd")==0){
+        return cd(arg[1]);
+    }
+    else if (strcmp(arg[0],"pwd")==0){
+        return pwd();
+    }else if (strcmp(arg[0],"?")==0){
+        printf("%d\n",vr);
+        return 0;
+    }
+    else if (strcmp(arg[0],"exit")==0){
+        stop = 1;
 		int v=(arg[1]==NULL)?vr:atoi(arg[1]);
-		return myexit(v);
-	}else {
-		return 1;
-	}
+		return myexit(v,&stop);
 
+	} else if(strcmp(arg[0],"jobs")==0){
+		if(nb == 2){
+			return myjobs(*arg[1]+1, NULL);
+		}
+		return myjobs(0, NULL);
+	} else if(strcmp(arg[0],"kill")==0){
+		switch (nb){
+		case 2:
+			if(*arg[1]=='%') return mykill(*arg[1]+1, SIGTERM);
+			else return mykill(atoi(arg[1]), SIGTERM);
+		case 3:
+			if(*arg[2]=='%'){
+				return mykill(atoi(arg[1]), *arg[2]+1);
+			} else {
+				return mykill(atoi(arg[1]), atoi(arg[2]));
+			}
+		}
+    }else{
+        return 1;
+    }
+    return 0;
 }
 //sert au traitement des fonction externe
-int traitement_cmdExtern(set_word* cmd) {
-
-	execvp(cmd->names[0], cmd->names);
-	perror(cmd->names[0]);
-	return 1;
-
+int traitement_cmdExtern(set_word * cmd){
+    execvp(cmd->names[0],cmd->names);
+    perror(cmd->names[0]);
+    return 1;
+   
 }
+
 int pos_caractère_special(set_word* cmd) {
 	for (size_t i = 0;i < cmd->nbr;i++) {
 		if (strcmp(cmd->names[i], ">") == 0 ||
@@ -274,4 +286,3 @@ int pos_caractère_special(set_word* cmd) {
 	// s'il n'existe pas de caractère special
 	return cmd->nbr;
 }
-

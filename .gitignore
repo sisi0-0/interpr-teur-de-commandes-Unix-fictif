@@ -1,1 +1,7 @@
 .sy5-2023-2024-projet-jsh-autotests.nosync
+cmdInter.o
+job.o
+jsh.o
+setword.o
+.vscode
+jsh
