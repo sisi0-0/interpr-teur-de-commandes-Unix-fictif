@@ -21,7 +21,7 @@ typedef struct listArbPid {
 } listArbPid;
 
 typedef struct job{
-    int nb; // le numéro de processus
+    unsigned nb; // le numéro de processus
     struct listArbPid *listpid; // liste d'arbre de pid de processus
     enum etat etat; // etat des processus
     set_word *cmd; //le nom de chaque commande qui appel le processus

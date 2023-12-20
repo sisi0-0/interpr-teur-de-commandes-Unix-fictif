@@ -101,7 +101,6 @@ set_word *cons_index(const char *s){
     pi->names[i]=extract_name(tmp,&l);
   }
   pi->names[pi->nbr]=NULL;
-  //pi->nbr=pi->nbr+1;
   return pi;
   
 }
