@@ -1,8 +1,7 @@
 #include "necessaryBib.h"
 #include "cmdInter.h"
 #include "job.h"
-
-
+#include <ctype.h>
 #define LIMIT_PROMPT 30
 
 
@@ -31,6 +30,21 @@ int main(void) {
 	repCourant = construirePath();
 	// initialiser la liste de job 
 	initGlobalJob(); 
+    // ajout job test
+    set_word *test = cons_index("test1");
+    pid_t pid = 123;
+    add_Job(test, pid);
+    printf("dernier num jsh: %d\n", globalJobs->dernier->nb);
+    test = cons_index("test lulu");
+    pid = 456;
+    add_Job(test,pid);
+        printf("dernier num jsh: %d\n", globalJobs->dernier->nb);
+    pid =789;
+    test = cons_index("test liii");
+    add_Job(test, pid);
+        printf("dernier num jsh: %d\n", globalJobs->dernier->nb);
+
+    //free_index(test);
 
 	struct sigaction sa;
 	memset(&sa, 0, sizeof(struct sigaction));
@@ -253,19 +267,24 @@ int traitement_cmdInter(char **arg, int nb){
 
 	} else if(strcmp(arg[0],"jobs")==0){
 		if(nb == 2){
-			return myjobs(*arg[1]+1, NULL);
+            int num = recupchiffre(arg[1]);
+			return myjobs(num, NULL);
 		}
 		return myjobs(0, NULL);
 	} else if(strcmp(arg[0],"kill")==0){
 		switch (nb){
 		case 2:
-			if(*arg[1]=='%') return mykill(*arg[1]+1, SIGTERM);
-			else return mykill(atoi(arg[1]), SIGTERM);
+			if(*arg[1]=='%'){
+                int num = recupchiffre(arg[1]);
+                return mykill(num, SIGTERM);
+            } else return mykill(atoi(arg[1]), SIGTERM);
+        
 		case 3:
 			if(*arg[2]=='%'){
-				return mykill(atoi(arg[1]), *arg[2]+1);
+                int num = recupchiffre(arg[2]);
+				return mykill(num, atoi(arg[1]));
 			} else {
-				return mykill(atoi(arg[1]), atoi(arg[2]));
+				return mykill(atoi(arg[2]), atoi(arg[1])*-1);
 			}
 		}
     }else{
@@ -281,23 +300,17 @@ int traitement_cmdExtern(set_word * cmd){
    
 }
 
-int pos_caractère_special(set_word* cmd) {
-	for (size_t i = 0;i < cmd->nbr;i++) {
-		if (strcmp(cmd->names[i], ">") == 0 ||
-			strcmp(cmd->names[i], "<") == 0 ||
-			strcmp(cmd->names[i], ">|") == 0 ||
-			strcmp(cmd->names[i], ">>") == 0 ||
-			strcmp(cmd->names[i], "2>") == 0 ||
-			strcmp(cmd->names[i], "2>|") == 0 ||
-			strcmp(cmd->names[i], "2>>") == 0 ||
-			strcmp(cmd->names[i], "|") == 0 ||
-			strcmp(cmd->names[i], "&") == 0
-			) 
-		{
-			return i;
-		}
+int recupchiffre(char * str){
+    char digits[strlen(str)];
+    int j = 0, i=0;
+    for (; i < strlen(str); i++) {
+        if (isdigit(str[i])) {
+            digits[j] = str[i];
+            j++;
+        }
+    }
+    digits[j] = '\0';
 
-	}
-	// s'il n'existe pas de caractère special
-	return cmd->nbr;
+    return atoi(digits);
+    
 }
