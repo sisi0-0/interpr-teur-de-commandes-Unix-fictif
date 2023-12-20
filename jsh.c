@@ -6,24 +6,15 @@
 
 
 char* prompt(int, char**);
-int recup_line(char *);
-
+int recup_line(char  *);
+int recupchiffre(char * str);
+char * chaine( set_word *cmd);
 int traitement_cmdInter(char** arg, int nb);
 int traitement_cmdExtern(set_word* cmd);
-void un_tour_au_jobtab();	
-
-
-pid_t jobtab[200];
-char cmdtab[200][PATH_MAX];
-int sizetab=0;
-
-
+int est_commnde_fg(set_word *cmd);
 
 static int stop=0;
 static int vr=0;
-
-
-
 
 int main(void) {
 	//initialiser le repertoire du travail 
@@ -48,7 +39,7 @@ int main(void) {
     test = cons_index("test liii");
     add_Job(test, pid);
         printf("dernier num jsh: %d\n", globalJobs->dernier->nb);
-	freeJobs(1);
+	//freeJobs(1);
     //free_index(test);
 
 	struct sigaction sa;
@@ -176,10 +167,10 @@ int recup_line(char * line) {
 	free_index(cmd);
 	return v;
 
+ 
 }
 
-
-
+// permet d'appeler les commandes internes
 
 int traitement_cmdInter(char **arg, int nb){
 
@@ -193,14 +184,16 @@ int traitement_cmdInter(char **arg, int nb){
         return 0;
     }
     else if (strcmp(arg[0],"exit")==0){
-        stop = 1;
-		int v=(arg[1]==NULL)?vr:atoi(arg[1]);
-		return myexit(v,&stop);
-
-	} else if(strcmp(arg[0],"jobs")==0){
+        stop=0;
+        if(arg[1]==NULL){
+            return vr;
+        }else{
+            return myexit(vr , &stop);
+        }
+        
+    } else if(strcmp(arg[0],"jobs")==0){
 		if(nb == 2){
-            int num = recupchiffre(arg[1]);
-			return myjobs(num, NULL);
+			return myjobs(*arg[1]+1, NULL);
 		}
 		return myjobs(0, NULL);
 	} else if(strcmp(arg[0],"kill")==0){
@@ -209,19 +202,17 @@ int traitement_cmdInter(char **arg, int nb){
 			if(*arg[1]=='%'){
                 int num = recupchiffre(arg[1]);
                 return mykill(num, SIGTERM);
-            } else return mykill(atoi(arg[1]), SIGTERM);
-        
+            }
+			else return mykill(atoi(arg[1]), SIGTERM);
 		case 3:
 			if(*arg[2]=='%'){
                 int num = recupchiffre(arg[2]);
-				return mykill(num, atoi(arg[1]));
+				return mykill(num, atoi(arg[1])*-1);
 			} else {
 				return mykill(atoi(arg[2]), atoi(arg[1])*-1);
 			}
-		}
-    }else{
-        return 1;
-    }
+        }
+    }else return 1;
     return 0;
 }
 //sert au traitement des fonction externe
@@ -245,4 +236,17 @@ int recupchiffre(char * str){
 
     return atoi(digits);
     
+}
+char * chaine( set_word *cmd){    
+    int total_length = 0;
+    for (int i = 0; i < cmd->nbr; i++) {
+        total_length += strlen(cmd->names[i]);
+    }
+    char* result = (char*)malloc(total_length + 1);
+    result[0] = '\0';
+    for (int i = 0; i < cmd->nbr; i++) {
+        strcat(result, cmd->names[i]);
+        strcat(result, " ");
+    }
+    return result;
 }

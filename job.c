@@ -1,9 +1,8 @@
 #include "job.h"
 
-#define MAX_JOBS 10
 #define TOSTRING(x) #x
 
-static char *etat[] ={TOSTRING(DONE), TOSTRING(RUNNING), TOSTRING(STOPPED), TOSTRING(DETACHED), TOSTRING(KILLED)};
+static char *etat[] ={TOSTRING(RUNNING),TOSTRING(DONE), TOSTRING(STOPPED), TOSTRING(DETACHED), TOSTRING(KILLED)};
 
 Globaljob *globalJobs=NULL;
 static unsigned numjob=0;
@@ -15,9 +14,9 @@ noeudPid *add_NoeudPid(pid_t p, int nbEnfant){
         perror("add Noeud Pid : ");
         exit(1);
     }
-    noeud->nbr_children=nbEnfant;
     noeud->val = p;
     if(nbEnfant>0){
+        noeud->nbr_children=nbEnfant;
         noeud->childrens = malloc(nbEnfant * sizeof(noeudPid *));
         if(noeud->childrens == NULL){
             perror("add noeud pid");
@@ -28,12 +27,20 @@ noeudPid *add_NoeudPid(pid_t p, int nbEnfant){
 }
 
 void freeNoeud(noeudPid *no){
+    puts("dans free noeud");
     if(no == NULL) return;
-
-    for (size_t i=0; i < no->nbr_children; i++){
+    /*if(no->childrens==0){
+        free(no);
+        return;
+    }*/
+    printf("nb children %d\n", no->nbr_children); // nombre d'enfant anormal 32 000
+    /*for (size_t i=0; i < no->nbr_children; i++){
         freeNoeud(no->childrens[i]);
-    }
+    }*/
+    printf("noeud : %p\n", no);
     free(no);
+    puts("fin free noeud");
+
 }
 
 arboPid *initArboPid(noeudPid *no){
@@ -41,8 +48,12 @@ arboPid *initArboPid(noeudPid *no){
 }
 
 void freeArb(arboPid *arb){
-    freeNoeud(arb->racine);
-    free(arb);
+    puts("dans free arb");
+    printf("racine : %p\n", arb->racine);
+    if(arb->racine!=NULL) freeNoeud(arb->racine);
+    puts("free arb 2");
+    free(arb); //munmap_chunk(): invalid pointer
+    puts("fin free arb");
 }
 
 // besoin de la fonctionnamité des pipe
@@ -62,12 +73,20 @@ listArbPid *initListArbPid(pid_t p ){
 void freeList(listArbPid *li){
     puts("dans free list");
     arboPid *tmp = li->premier;
+    puts("implémentation tmp");
+    printf("tmp racine dans list: %p\n", tmp->racine);
     while (tmp!=NULL){
+        puts("dans le while");
         li->premier = tmp->suiv;
-        freeArb(tmp);
+          puts("dans le while 2");
+      
+        if (tmp!=NULL) freeArb(tmp);
+        puts("dans le while 3");
+
         tmp = li->premier;
+        puts("fin du while");
     }
-    
+    puts("fin free list");
 }
 
 void add_Job( set_word *cmd, pid_t p){
@@ -127,18 +146,27 @@ void add_Job( set_word *cmd, pid_t p){
 
 
 void freeJobs(int n){ // segemtation fault
-    job *tmp = globalJobs->premier;
+    job *tmp = globalJobs->premier->suiv;
     job *previous =NULL;
 	if(tmp->nb==n){
 		globalJobs->premier=globalJobs->premier->suiv;
-		freeNoeud(tmp);
 	}
 	while(tmp->suiv!=NULL && tmp->nb!=n){
 		previous=tmp;
 		tmp=tmp->suiv;
 	}
 	globalJobs->nbJobs--;
-	previous->suiv=tmp->suiv;
+	if(previous!=NULL){
+		previous->suiv=tmp->suiv;
+	}
+	if(globalJobs->dernier==tmp){
+		globalJobs->dernier=previous;
+	}
+
+	free_index(tmp->cmd);
+	freeList(tmp->listpid);
+	free(tmp);
+
 	
 
 	
@@ -175,16 +203,18 @@ void freeJobs(int n){ // segemtation fault
                 puts("apres le free list");
 
         free(tmp);
-    }
-    if(tmp->suiv->nb ==n){
-        previous =tmp;
-        tmp =tmp->suiv;
+    } else {
+        puts("apres if et else if de free jobs");
+        if(tmp->suiv->nb ==n){
+            previous =tmp;
+            tmp =tmp->suiv;
 
-        previous->suiv = tmp->suiv;
+            previous->suiv = tmp->suiv;
 
-        free(tmp->cmd);
-        freeList(tmp->listpid);
-        free(tmp);
+           // free(tmp->cmd);
+            if(tmp->listpid!=NULL) freeList(tmp->listpid);
+            free(tmp);
+        }
     }
     globalJobs->nbJobs--;*/
 
@@ -197,7 +227,7 @@ void freeJobs(int n){ // segemtation fault
         perror("init Global job");
         exit(1);
     }
-    j->cmd=NULL;
+    j->cmd[0]='\0';
     j->listpid=NULL;
     j->suiv=NULL;
     j->etat = RUNNING;
@@ -225,17 +255,28 @@ void freeGlobaljobs(){
     free(globalJobs);
 }
 
-enum etat recupEtat(int status){
-    if (WIFSTOPPED(status)) return STOPPED;
+void recupEtat(){
+    int status=0;
+    job *tmp = globalJobs->premier->suiv;
+    while (tmp!=NULL){
+        if(waitpid(tmp->groupepid,&status,WNOHANG)!=0){
+            break;
+        }
+    }
+    if (WIFEXITED(status)){
+        tmp->etat=DONE;
+        affiche(tmp);
+        freeJobs(tmp->nb);
+    }
+    /*if (WIFSTOPPED(status)) return STOPPED;
     if (WIFSIGNALED(status)){
         switch (WTERMSIG(status)){
             case SIGTERM : case SIGKILL: return KILLED;
             default: return DONE;
         }
     }
-    if (WIFEXITED(status)) return DONE;
 
-    return RUNNING;
+    return RUNNING;*/
 }
 
 int affiche(job * tmp){
@@ -269,6 +310,10 @@ int myjobs(int j, char *op){
     if(globalJobs->premier->suiv==NULL){
         return 0;
     }
+    if(globalJobs->dernier->nb < j){
+        puts("ce numéro de jobs n'exite pas");
+        return 1;
+    }
     job *tmp = globalJobs->premier->suiv;
     char *res = malloc(sizeof(char)*30);
     if(res ==NULL){
@@ -280,7 +325,6 @@ int myjobs(int j, char *op){
             tmp =tmp->suiv;
         }
         if(j==tmp->nb){
-            puts("dans le if de affiche");
             vr=affiche(tmp);
         }
     } else {
@@ -321,7 +365,6 @@ job * rechercheJob(int jp){
 }
 
 int mykill(int jp, int sig){
-    puts("dans le kill");
     int vr=0;
     job *tmp = rechercheJob(jp);
     if(tmp ==NULL){
@@ -329,7 +372,6 @@ int mykill(int jp, int sig){
         puts("veuillez bien écrire la commande kill sous la forme : kill [-sig] %job ou kill [-sig] pid");
         return 1;
     }
-    puts("tmp n'est pas null");
     if (sig == SIGTERM ||sig == SIGINT ){
         tmp->etat = KILLED;
     } 
@@ -338,9 +380,7 @@ int mykill(int jp, int sig){
         tmp->etat = STOPPED;
     }       
     vr = kill((pid_t) jp, SIGTERM);
-    affiche(tmp);
-    puts("apres le affiche");
-    freeJobs(jp);
+    puts("fin kill");
     return vr;
 }
 
@@ -348,8 +388,19 @@ int estPid(int jp){
    return jp > globalJobs->dernier->nb;
 }
 
-/*int main(){
+void miseAjourJob(){
+    job * tmp = globalJobs->premier->suiv;
 
+    while (tmp!=NULL){
+        if(tmp->etat==DONE){
+            affiche(tmp);
+            freeJobs(tmp->nb);
+        }
+    }
+    
+}
 
+void changementEtatJob(){
+    
 
-}*/
+}
