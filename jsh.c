@@ -39,7 +39,7 @@ int main(void) {
     test = cons_index("test liii");
     add_Job(test, pid);
         printf("dernier num jsh: %d\n", globalJobs->dernier->nb);
-	//freeJobs(1);
+	freeJobs(1);
     //free_index(test);
 
 	struct sigaction sa;

@@ -22,7 +22,10 @@ noeudPid *add_NoeudPid(pid_t p, int nbEnfant){
             perror("add noeud pid");
             exit(1);
         }
-    } else noeud->childrens = NULL;
+    } else {
+		noeud->nbr_children=0;
+		noeud->childrens = NULL;
+	}
     return noeud;
 }
 
@@ -44,7 +47,10 @@ void freeNoeud(noeudPid *no){
 }
 
 arboPid *initArboPid(noeudPid *no){
-    return &(arboPid){.racine= no, .suiv=NULL};
+	arboPid *a=malloc(sizeof(arboPid));
+	a->racine=no;
+	a->suiv=NULL;
+	return a;
 }
 
 void freeArb(arboPid *arb){
@@ -165,7 +171,7 @@ void freeJobs(int n){ // segemtation fault
 
 	free_index(tmp->cmd);
 	freeList(tmp->listpid);
-	free(tmp);
+	
 
 	
 
