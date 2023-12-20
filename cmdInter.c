@@ -1,15 +1,17 @@
 #include "cmdInter.h"
-#include <linux/limits.h>
+#include "job.h"
 
 char *precRepTravail;
 char *repCourant;
 
+// construit le path du répertoire courant
+
 char * nom_repertoire_courant(char *courant){
 
-    struct stat st1,st2; // st1 pour savoir inoeud de repertoire courant , et st2 pour  parcourir les fichiers de dossier parents pour trouver le nom du repertoire courant
+    struct stat st1,st2;
     lstat(courant,&st1);
 
-    char tmp[PATH_MAX]; // une copie de de courant  pour ne pas modifier la valeur de courant
+    char tmp[PATH_MAX];
     strcpy(tmp,courant);
     strcat(tmp,"/..");
 
@@ -25,7 +27,6 @@ char * nom_repertoire_courant(char *courant){
     
     while((entry=readdir(dirp))){
         sprintf(ref,"%s/%s",tmp,entry->d_name);
-        //printf("%s\n",ref);
         lstat(ref,&st2);
         if(st1.st_ino==st2.st_ino && st1.st_dev==st2.st_dev){
             break;
@@ -36,6 +37,7 @@ char * nom_repertoire_courant(char *courant){
     return nomc; 
 }
 
+// vérifie si le chemin passer en argument est celui du dossier racine ou non
 int estRacine(char *courant){
     struct stat stracine,stcourant;
     if(lstat("/",&stracine)!=0){
@@ -48,24 +50,21 @@ int estRacine(char *courant){
     }
     
     if(stracine.st_ino==stcourant.st_ino){
-        return 1; // Vrai
+        return 1;
     }
-    return 0; //False
+    return 0;
 
 }
-int  process_dir(char * courant,char *path){
 
-    
-    //si c'est racine j'arrete 
+
+int  process_dir(char * courant,char *path){
     if(estRacine(courant)){
         return 0;
-       
     }
 
     char tmp[PATH_MAX];
     strcpy(tmp,courant);
 
-    //si c'est pas racine je vais au repertoire parent puis je vais un appel recursive pour arriver jusqu'à parent
     strcat(courant,"/..");
    
     if(process_dir(courant,path)==1){
@@ -83,6 +82,7 @@ int  process_dir(char * courant,char *path){
     
 }
 
+//construit le chemin courant
 char *construirePath(){
 
     char *courant=malloc(PATH_MAX*sizeof(char));
@@ -94,7 +94,6 @@ char *construirePath(){
     sprintf(courant,".");
     path[0]='\0';
 
-
     if(process_dir(courant,path)==1){
         return NULL;
     }
@@ -103,6 +102,7 @@ char *construirePath(){
 }
 
 
+// fonction pwd
 
 int pwd(){
     if(repCourant==NULL){
@@ -116,19 +116,19 @@ int pwd(){
     
 }
 
+// permet de mettre à jour le dernier répertoire de travail
 void majPrecRepTravail(){
     if(precRepTravail==NULL){
         precRepTravail=malloc(PATH_MAX);
         assert(precRepTravail!=NULL);
-        
     }
     sprintf(precRepTravail,"%s",repCourant);
 }
 
 
+// commande cd
 
 int cd(char *path){
-    // eviter le cas ou si la premier appel de  commande de cd est cd - .
     int vr=0;
     char tmp[PATH_MAX]="";
     sprintf(tmp,"%s",path);
@@ -136,7 +136,6 @@ int cd(char *path){
     if(precRepTravail==NULL){
         majPrecRepTravail();
     }
-    // si j'ai cd 
     if(path==NULL){
         char *s=getenv("HOME");
         sprintf(tmp,"%s",s);
@@ -157,17 +156,16 @@ int cd(char *path){
     return vr;
 }
 
-
+// permet de mettre à jour le path du répertoire courant
 
 void majrepcourant(){
-    // comme contruirePath retourne une adresse memoire alloué 
-    //qui strocker la ref absolue de repertoire de travail courant 
-    //donc il est imperativement que si on fait une maj ,il faut liberer la memoire allouée auparavant.
     if(repCourant!=NULL){
         free(repCourant);
     }
     repCourant=construirePath();
 }
+
+// vérifie si l'argument est un nombre
 int estUnNombre(char *s){
     for(size_t i=0;s[i]!='\0';i++){
         if(!isdigit(s[i])){
@@ -186,10 +184,22 @@ int estUnNombre(char *s){
     
 }*/
 
+int myexit(int r,int *stop){
+	/*un_tour_au_jobtab();*/
+	if(globalJobs->nbJobs==0){
+		*(stop)=1;
+		return r;
+	}else{
+		*(stop)=0;
+		printf("des jobs en cours d'exécution\n");
+		return 1;
+	}
+}
 
+// fonction qui vérifie la nature des commandes utilisé
 int estCommandeInter(char *cmd){
-    if(strcmp(cmd,"cd")==0 ||
-    strcmp(cmd,"?")==0 ||
+    if(strcmp(cmd,"cd")==0 || strcmp(cmd, "jobs")==0 ||
+    strcmp(cmd,"?")==0 || strcmp(cmd, "kill")==0 ||
     strcmp(cmd,"pwd")==0 || strcmp(cmd,"exit")==0){
         return 1;
     }
