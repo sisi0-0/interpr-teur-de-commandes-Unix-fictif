@@ -70,13 +70,13 @@ void freeList(listArbPid *li){
     
 }
 
-void add_Job( set_word*cmd, pid_t p){
+void add_Job( char *cmd, pid_t p){
     job *j = malloc(sizeof(job));
     if(j==NULL){
         perror("addJob :");
         exit(1);
     }
-    j->cmd = cmd;
+    sprintf(j->cmd,"%s",cmd);
     j->suiv=NULL;
     j->etat = RUNNING;
     j->groupepid = getpgid(p);

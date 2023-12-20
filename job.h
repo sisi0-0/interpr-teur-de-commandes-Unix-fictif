@@ -24,7 +24,7 @@ typedef struct job{
     unsigned nb; // le numéro de processus
     struct listArbPid *listpid; // liste d'arbre de pid de processus
     enum etat etat; // etat des processus
-    set_word *cmd; //le nom de chaque commande qui appel le processus
+    char cmd[PATH_MAX]; //le nom de chaque commande qui appel le processus
     struct job *suiv;
     pid_t groupepid;
 } job;
@@ -46,7 +46,7 @@ extern void freeJobs(int numjob);
 extern enum etat recupEtat(int status);
 extern listArbPid *initListArbPid(pid_t p);
 extern void freeList(listArbPid *list);
-extern void add_Job( set_word* cmd, pid_t p);
+extern void add_Job( char *cmd, pid_t p);
 extern void initGlobalJob(void);
 extern void freeGlobaljobs(void);
 extern int affiche(job * tmp); // méthode auxilière pour afficher les jobs
