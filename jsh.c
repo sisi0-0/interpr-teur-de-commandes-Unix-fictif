@@ -49,6 +49,21 @@ int main(void) {
 		char tmp[PATH_MAX];
 		sprintf(tmp,"%s",s);
 		free(s);
+
+		 // ajout job test
+    /*set_word *test = cons_index("test1");
+    pid_t pid = 123;
+    add_Job(test, pid);
+    printf("dernier num jsh: %d\n", globalJobs->dernier->nb);
+    test = cons_index("test lulu");
+    pid = 456;
+    add_Job(test,pid);
+        printf("dernier num jsh: %d\n", globalJobs->dernier->nb);
+    pid =789;
+    test = cons_index("test liii");
+    add_Job(test, pid);
+        printf("dernier num jsh: %d\n", globalJobs->dernier->nb);
+	*/
 		char* line = readline(tmp);
 		add_history(line);
 		if (line != NULL) {
