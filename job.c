@@ -107,9 +107,17 @@ void add_Job( set_word*cmd, pid_t p){
 void freeJobs(int n){
     job *tmp = globalJobs->premier;
     job *previous =NULL;
-    while ((tmp->suiv != NULL) && (tmp->suiv->nb != n) ){
-        previous = tmp;
-        tmp = tmp->suiv ;
+    if(estPid(n)){
+        while (tmp->suiv!=NULL && tmp->groupepid!=n){
+            previous = tmp;
+            tmp = tmp->suiv ;
+        }
+        
+    } else {
+        while ((tmp->suiv != NULL) && (tmp->suiv->nb != n) ){
+            previous = tmp;
+            tmp = tmp->suiv ;
+        }
     }
     if(previous==NULL){
         globalJobs->premier = tmp->suiv;
@@ -288,67 +296,50 @@ int myjobs(int j, char *op){
 }
 
 
-/*int majJob(int jp){
+job * rechercheJob(int jp){
     job *tmp = globalJobs->premier->suiv;
-    if(jp > globalJobs->dernier->nb){// donc on a un pid
-        pid_t pid = getpgid(tmp->listpid->premier->racine->val);
+    if(tmp==NULL){
+        puts("Probleme d'allocation dans majJob : globalJobs->premier->suiv ==NULL");
+        return NULL;
+    }
+    if(estPid(jp)){// donc on a un pid
+        pid_t pid = tmp->groupepid;
 
         while (tmp!=NULL && pid != jp){
             tmp = tmp->suiv;
         }
+    
         if(pid == jp){
-
+            return tmp;
         }
-    }
-}*/
+    } else {
+        while (tmp!=NULL && jp != tmp->nb){
+            tmp = tmp->suiv;
+        }
+        if(tmp->nb == jp){
+            return tmp;
+        }
+    }           
+    return NULL;
+}
 
 int mykill(int jp, int sig){
-    if (sig == SIGTERM){
-
-        return kill(jp, SIGTERM);
+    int vr=0;
+    job *tmp = rechercheJob(jp);
+    if(tmp ==NULL) return 1;
+    if (sig == SIGTERM ||sig == SIGINT ){
+        tmp->etat = KILLED;
     } 
-    sig *= (-1);
-    job *tmp = globalJobs->premier->suiv;
-    if(jp > globalJobs->dernier->nb){// donc on a un pid
-      
-        pid_t pid=0;
-        
-        while (tmp!=NULL){
-            if(getpgid(jp)==tmp->groupepid){
-                arboPid * arb = tmp->listpid->premier;
-                pid = arb->racine->val;
-                while (arb!=NULL && pid != jp){
-                    arb = arb->suiv;
-                    pid = arb->racine->val;
+    //sig *= (-1);
+    if(sig == SIGTSTP){
+        tmp->etat = STOPPED;
+    }       
+    vr = kill((pid_t) jp, SIGTERM);
+    affiche(tmp);
+    freeJobs(jp);
+    return vr;
+}
 
-                }
-                
-                break;
-            }
-            tmp = tmp->suiv;
-        }
-        if(pid == jp){
-
-            return kill(pid, sig);
-            // renoie un signal 
-            //faire un switch des signaux
-            //chanhger l'etat du job
-            // voir qd libérer la mémoire
-        } else return -1; // on a pas trouvé le job
-        
-    } else { // donc on a job
-        pid_t pid = tmp->listpid->premier->racine->val;
-        while (tmp!=NULL && pid != jp){
-            tmp = tmp->suiv;
-        }
-        if(pid == jp){
-            // renoie un signal 
-            //faire un switch des signaux
-             //chanhger l'etat du job
-            // voir qd libérer la mémoire
-        } else return -1; // pas de pid correspondant
-    }
-    
-  
-    return 0;
+int estPid(int jp){
+   return jp > globalJobs->dernier->nb;
 }
