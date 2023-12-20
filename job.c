@@ -14,8 +14,16 @@ noeudPid *add_NoeudPid(pid_t p, int nbEnfant){
         perror("add Noeud Pid : ");
         exit(1);
     }
-    noeud = &(noeudPid){.val = p ,.nbr_children = nbEnfant};
-    if(nbEnfant!=0) noeud->childrens = malloc(nbEnfant * sizeof(noeudPid *));
+    noeud->nbr_children=nbEnfant;
+    noeud->val = p;
+   // noeud = &(noeudPid){.val = p ,.nbr_children = nbEnfant};
+    if(nbEnfant!=0){
+        noeud->childrens = malloc(nbEnfant * sizeof(noeudPid *));
+        if(noeud->childrens == NULL){
+            perror("add noeud pid");
+            exit(1);
+        }
+    } else noeud->childrens = NULL;
     return noeud;
 }
 
@@ -40,19 +48,17 @@ void freeArb(arboPid *arb){
 // besoin de la fonctionnamité des pipe
 listArbPid *initListArbPid(pid_t p ){
     listArbPid *tmp= malloc(sizeof(listArbPid));
-    noeudPid *no = malloc(sizeof(noeudPid));
-    if(tmp==NULL || no ==NULL){
+    noeudPid *no = add_NoeudPid(p, 0);
+    
+    if(tmp==NULL){
         perror("init List Arb PID : ");
         exit(1);
     }
-    no->childrens=NULL;
-    no->nbr_children=0;
-    no->val = p;
 
     tmp->premier = initArboPid(no);
     //voir comment implémenter la liste au départ
     // sachant que la racine = le processus 
-    //racine = add_NoeudPid(pid processus, NULL, NULL) // si pas de fils 
+    //racine = add_NoeudPid(pid processus, 0) // si pas de fils 
     // si
     //return &(listArbPid){.premier = initArboPid(add_NoeudPid())};
     return tmp;
@@ -69,36 +75,33 @@ void freeList(listArbPid *li){
 }
 
 void add_Job( set_word*cmd, pid_t p){
-puts("DANS ADD JOBS");
-
     job *j = malloc(sizeof(job));
     if(j==NULL){
         perror("addJob :");
         exit(1);
     }
-    puts("PAS D'ERREUR creation job ok");
-    j = &(job){.etat=RUNNING, .cmd = cmd, .suiv=malloc(sizeof(job)), .groupepid=getpgid(p)};
+    j->cmd = cmd;
+    j->suiv=NULL;
+    j->etat = RUNNING;
+    j->groupepid = getpgid(p);
+
+   // j = &(job){.etat=RUNNING, .cmd = cmd, .suiv=malloc(sizeof(job)), .groupepid=getpgid(p)};
     // faire en sorte de décomposer la ligne de commande et d'attribuer un numé de pid a chaque processus
     // et les ajouter dans la liste
-    puts("avant initlistarbpid");
     j->listpid = initListArbPid(p); 
-puts("les ocndition pour ajouter le job");
     if(globalJobs->premier->suiv ==  NULL){ //segmentation fault
-        puts("NORMALEMENT PREMIER TOUR JE SUIS ICI");
         globalJobs->dernier = j;
         globalJobs->premier->suiv = globalJobs->dernier;
         j->nb = 1;
-        puts("premiere condition ok");
     } else {
-        puts("deuxieume condition");
         globalJobs->dernier->suiv = j;
         globalJobs->dernier = j;
         // voir si sa ne change rien au nb du dernier
         j->nb = globalJobs->dernier->nb++;
-    puts("2e ok");
     }
     globalJobs->nbJobs++;
-    puts("TPUT ES OK");
+    affiche(j);
+    puts("TOUT EST OK DANS ADD JOBS");
 }
 
 void freeJobs(int n){
@@ -136,9 +139,30 @@ void freeJobs(int n){
 }
 
 void initGlobalJob(){
-    globalJobs = &(Globaljob){.nbJobs=0, 
-        .premier=&(job){.cmd=NULL, .etat=RUNNING, .groupepid=getpid(), .listpid=NULL, .nb=0, .suiv=NULL},//.suiv=malloc(sizeof(job))}, 
-        .dernier=NULL};
+    job * j= malloc(sizeof(job));
+    if(j==NULL){
+        perror("init Global job");
+        exit(1);
+    }
+    j->cmd=NULL;
+    j->listpid=NULL;
+    j->suiv=NULL;
+    j->etat = RUNNING;
+    j->groupepid = getpid();
+    j->nb =0;
+
+    globalJobs = malloc(sizeof(Globaljob));
+    if(globalJobs == NULL){
+        perror("init global job");
+        exit(1);
+    }
+    globalJobs->nbJobs=0;
+    globalJobs->premier = j;
+    globalJobs->dernier = j;
+    
+    /*globalJobs = &(Globaljob){.nbJobs=0, .premier = j,
+        //.premier=&(job){.cmd=NULL, .etat=RUNNING, .groupepid=getpid(), .listpid=NULL, .nb=0, .suiv=NULL},//.suiv=malloc(sizeof(job))}, 
+        .dernier=NULL};*/
 }
 
 void freeGlobaljobs(){
@@ -176,10 +200,47 @@ void affichefilsProcess(noeudPid *rac, char *cmd){
 }
 */
 
+int affiche(job * tmp){
+    char *res = malloc(sizeof(char)*30);
+    if(res ==NULL){
+        perror("affiche");
+        return 1;
+    }
+    sprintf(res,"\001");
+    char couleur[20];
+    sprintf(couleur,"\033[33m[%d]\033[00m\t", tmp->nb );
+    strcat(res,couleur);
+    strcat(res,"    ");
+    char buf[20];
+    sprintf(buf, "%d", tmp->groupepid);
+    strcat(res, buf);
+    strcat(res,"\t");
+    strcat(res, etat[tmp->etat]);
+    strcat(res,"\t");
+
+    char * str= malloc(sizeof(char)*2*tmp->cmd->nbr);
+    if(str==NULL){
+        perror("myjobs");
+        return 1;
+    }
+    sprintf(str, "%s ", tmp->cmd->names[0]);
+    for (size_t i = 1; i < tmp->cmd->nbr; i++){
+        strcat(str, " ");
+        strcat(str, tmp->cmd->names[i]);
+    }
+    strcat(res, str);
+    strcat(res,"\002");
+
+    free(str);
+
+    printf("%s \n", res);
+    free(res);
+    return 0;
+}
+
 int myjobs(int j, char *op){
-    puts("dans myjobs");
-    if(globalJobs->premier->suiv==NULL){ //segmentation fault
-        puts("dans if de my jobs");
+    int vr=0;
+    if(globalJobs->premier->suiv==NULL){
         return 0;
     }
     job *tmp = globalJobs->premier->suiv;
@@ -188,65 +249,19 @@ int myjobs(int j, char *op){
         perror("myjobs");
         return 1;
     }
+
     if (j!=0){
         while (tmp!=NULL && j != tmp->nb){
             tmp =tmp->suiv;
         }
         if(j==tmp->nb){
-            sprintf(res,"\001");
-            char couleur[20];
-            sprintf(couleur,"\033[33m[%d]\033[00m\t", tmp->nb );
-            strcat(res,couleur);
-            strcat(res,"\t");
-
-            strcat(res, TOSTRING(tmp->groupepid));
-            strcat(res,"\t");
-
-            strcat(res, etat[tmp->etat]);
-            strcat(res,"\t");
-
-            char * str= malloc(sizeof(char)*2*tmp->cmd->nbr);
-            sprintf(str, "%s ", tmp->cmd->names[0]);
-            for (size_t i = 1; i < tmp->cmd->nbr; i++){
-                strcat(str, " ");
-                strcat(str, tmp->cmd->names[i]);
-            }
-            strcat(res, str);
-            strcat(res,"\002");
-
-            free(str);
-
-            printf("%s \n", res);
-            free(res);
+            vr=affiche(tmp);
         }
     } else {
     
-        while (tmp!=NULL){
+        while (tmp!=NULL && vr!=1){
           
-            sprintf(res,"\001");
-            char couleur[20];
-            sprintf(couleur,"\033[33m[%d]\033[00m\t", tmp->nb );
-            strcat(res,couleur);
-            strcat(res,"\t");
-
-            strcat(res, TOSTRING(tmp->groupepid));
-            strcat(res,"\t");
-
-            strcat(res, etat[tmp->etat]);
-            strcat(res,"\t");
-
-            char * str= malloc(sizeof(char)*2*tmp->cmd->nbr);
-            sprintf(str, "%s ", tmp->cmd->names[0]);
-            for (size_t i = 1; i < tmp->cmd->nbr; i++){
-                strcat(str, " ");
-                strcat(str, tmp->cmd->names[i]);
-            }
-            strcat(res, str);
-            strcat(res,"\002");
-
-            printf("%s \n", res);
-            free(res);
-
+          vr=affiche(tmp);
             /* pour option -t de jobs
             // on parcours la liste
             
@@ -269,11 +284,11 @@ int myjobs(int j, char *op){
             tmp = tmp->suiv;
         }       
     }
-    return 0;
+    return vr;
 }
 
 
-int majJob(int jp){
+/*int majJob(int jp){
     job *tmp = globalJobs->premier->suiv;
     if(jp > globalJobs->dernier->nb){// donc on a un pid
         pid_t pid = getpgid(tmp->listpid->premier->racine->val);
@@ -285,7 +300,7 @@ int majJob(int jp){
 
         }
     }
-}
+}*/
 
 int mykill(int jp, int sig){
     if (sig == SIGTERM){

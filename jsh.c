@@ -17,13 +17,7 @@ static int vr=0;
 int main (void){
     repCourant = construirePath();
     rl_outstream = stderr;
-	initGlobalJob(); //lui fonctin très bien
-
-	printf("global premier %d\n", globalJobs->premier->nb);
-	printf("groupe pid globla : %d\n", globalJobs->premier->groupepid);
-	printf("nb jobs total : %d\n", globalJobs->nbJobs);
-	printf("%d\n", (globalJobs->premier->suiv==NULL)); // ici tou va bien
-	myjobs(0, NULL); // segmentation fault
+	initGlobalJob(); 
 
     // jsh ignore les signal suivants
     signal(SIGINT,NULL);
@@ -110,6 +104,7 @@ int recup_line(set_word *cmd){
 		pid_t pid = getgid();
 		write(pipefd[1], &pid, sizeof(pid_t));
 		close(pipefd[1]);
+
 		vr=traitement_cmdExtern(cmd->names);  
 		free_index(cmd); 
 		return vr;                 
@@ -118,11 +113,12 @@ int recup_line(set_word *cmd){
 		int pidFils;
 		read(pipefd[0], &pidFils, sizeof(pid_t));
 		close(pipefd[0]);
-		printf("pid recu %d\n",pidFils );
-		puts("avant add jobs");
-		add_Job(cmd, pidFils);
-	puts("apres add jobs");
 
+		printf("pid recu %d\n",pidFils );
+        if (strcmp(cmd->names[cmd->nbr-1], "&")==0){
+            add_Job(cmd, pidFils);
+        }
+        
 		int status=0;
 		wait(&status);
 		int fils_vr=WEXITSTATUS(status);

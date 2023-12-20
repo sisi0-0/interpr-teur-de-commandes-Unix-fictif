@@ -49,6 +49,7 @@ extern void freeList(listArbPid *list);
 extern void add_Job( set_word* cmd, pid_t p);
 extern void initGlobalJob(void);
 extern void freeGlobaljobs(void);
+extern int affiche(job * tmp); // méthode auxilière pour afficher les jobs
 
 extern int mykill(int jp, int sig); // kill [-sig] %job ou kill [-sig] pid
 #endif

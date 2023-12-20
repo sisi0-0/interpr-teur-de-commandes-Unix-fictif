@@ -1,3 +1,4 @@
+
 #include "setword.h"
 
 
@@ -20,7 +21,6 @@ int nbr_names(const char *path){
     return nbr+1;
   }
   return nbr;
-  
   
 }
 // fonction qui sert à récupérer le nom suivant présent dans le chemin
@@ -101,7 +101,7 @@ set_word *cons_index(const char *s){
     pi->names[i]=extract_name(tmp,&l);
   }
   pi->names[pi->nbr]=NULL;
-  pi->nbr=pi->nbr+1;
+  //pi->nbr=pi->nbr+1;
   return pi;
   
 }
