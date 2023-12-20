@@ -56,7 +56,7 @@ int main(void) {
 	sigaction(SIGQUIT, &sa, NULL);
 	sigaction(SIGTTOU, &sa, NULL);
 	sigaction(SIGTSTP, &sa, NULL);
-	
+	rl_outstream = stderr;
 	do {
 		char* s = prompt(0, NULL);
 		char tmp[PATH_MAX];
@@ -67,14 +67,8 @@ int main(void) {
 		if (line != NULL) {
 			if (strlen(line) > 0) {
 				vr=recup_line(line);
-				if(vr!=0){
-					rl_outstream = stderr;
-				}
 				free(line);
-			}else{
-				printf("\n");
 			}
-
 		}
 		else {
 			myexit(0);
@@ -192,7 +186,7 @@ int recup_line(char * line) {
 	int v;
 	set_word * cmd=cons_index(line);
 	if (estCommandeInter(cmd->names[0])) {
-		vr = traitement_cmdInter(cmd->names, cmd->nbr);
+		v= traitement_cmdInter(cmd->names, cmd->nbr);
 	}
 	else {
 		int bg=0;
@@ -222,7 +216,7 @@ int recup_line(char * line) {
 		}
 	}
 	free_index(cmd);
-	return vr;
+	return v;
 }
 
 
@@ -245,7 +239,7 @@ int traitement_cmdInter(char** arg, int nb) {
 		}
 	else if (strcmp(arg[0], "exit") == 0) {
 		stop = 1;
-		int v=(arg[1]==NULL)?0:atoi(arg[1]);
+		int v=(arg[1]==NULL)?vr:atoi(arg[1]);
 		return myexit(v);
 	}else {
 		return 1;
