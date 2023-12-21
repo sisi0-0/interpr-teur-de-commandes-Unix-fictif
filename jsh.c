@@ -80,7 +80,7 @@ char* prompt(int jobs, char** cmd) {
 
 	if (strlen(repCourant) >= LIMIT_PROMPT) {
 		sprintf(prompt, "%s", "...");
-		strcat(prompt, repCourant + (strlen(repCourant) - 20));
+		strcat(prompt, repCourant + (strlen(repCourant) - 22));
 		}
 	else strcat(prompt, repCourant);
 
@@ -343,45 +343,47 @@ int redirect(char redir, set_word* cmd, int index) {
 				}
 
 			break;
-		case 'b':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_RDWR, 0644);
+		case 'b':fd = open(cmd->names[index + 1], O_CREAT |O_EXCL| O_RDWR, 0644);
 			//printf("je suis la numero de fd %d\n",fd);
 			if (fd > 0) {
 				dup2(fd, 1);
 				//printf("je suis la 379\n");
 				}
 			else {
-				perror("open");
+				perror(cmd->names[index+1]);
 				return 1;
-				}
+			}
 			break;
-		case 'c':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_TRUNC, 0644);
+		case 'c':fd = open(cmd->names[index + 1], O_CREAT | O_TRUNC|O_WRONLY, 0644);
 			if (fd > 0) {
 				dup2(fd, 1);
 				}
 			else {
-				perror("open");
+				perror(cmd->names[index+1]);
 				return 1;
-				}
+			}
 			break;
-		case 'd':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_APPEND, 0644);
+		case 'd':
+			fd = open(cmd->names[index + 1], O_CREAT | O_APPEND|O_WRONLY, 0644);
+			//printf("je suis >>\n");
 			if (fd > 0) {
 				dup2(fd, 1);
-				}
+			}
 			else {
-				perror("open");
+				perror(cmd->names[index+1]);
 				return 1;
-				}
+			}
 			break;
 		case 'e':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_RDWR, 0644);
 			if (fd > 0) {
 				dup2(fd, 2);
 				}
 			else {
-				perror("open");
+				perror(cmd->names[index+1]);
 				return 1;
 				}
 			break;
-		case 'f':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_TRUNC, 0644);
+		case 'f':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_TRUNC|O_WRONLY, 0644);
 			if (fd > 0) {
 				dup2(fd, 2);
 				}
@@ -390,7 +392,7 @@ int redirect(char redir, set_word* cmd, int index) {
 				return 1;
 				}
 			break;
-		case 'g':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_APPEND, 0644);
+		case 'g':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_APPEND|O_WRONLY, 0644);
 			if (fd > 0) {
 				dup2(fd, 2);
 				}
