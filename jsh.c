@@ -18,8 +18,39 @@ int redirect(char redir, set_word* cmd, int index);
 int pos_caractere_special(set_word* cmd, int pos);
 char redirection_char(set_word* cmd, int pos);
 
+
 static int stop = 0;
 static int vr = 0;
+static int signalIgnored[]={SIGINT,SIGTERM,SIGTTIN,SIGQUIT,SIGTTOU,SIGTSTP};
+
+
+int appliquerActionsurSignaux(struct sigaction *s,int * signal,int size){
+	for(size_t i=0;i<size;i++){
+		
+		int v=sigaction(signal[i], s, NULL);
+		if(v<0) return 1;
+	}
+	return 0;
+	
+}
+enum etat getEtat(int status){
+	if(WIFEXITED(status)){
+		return DONE;
+	}else if(WIFSTOPPED(status)){
+		return STOPPED;
+	}else if(WIFSIGNALED(status)){
+		if(WTERMSIG(status)){
+			return  KILLED;
+		}
+		
+		if(WIFSTOPPED(status)){
+			return STOPPED;
+		}
+	}
+	return RUNNING;
+}
+
+
 
 int main(void) {
 	//initialiser le repertoire du travail 
@@ -38,15 +69,8 @@ int main(void) {
 	struct sigaction sa;
 	memset(&sa, 0, sizeof(struct sigaction));
 	sa.sa_handler = SIG_IGN;
-	// jsh ignore les signal suivants
-	sigaction(SIGINT, &sa, NULL);
-	sigaction(SIGTERM, &sa, NULL);
-	sigaction(SIGTTIN, &sa, NULL);
-	sigaction(SIGQUIT, &sa, NULL);
-	sigaction(SIGTTOU, &sa, NULL);
-	sigaction(SIGTSTP, &sa, NULL);
-
-
+	appliquerActionsurSignaux(&sa,signalIgnored,6);
+	
 	do {
 
 		rl_outstream = stderr;
@@ -54,7 +78,8 @@ int main(void) {
 		recupEtat();
 		//printf("je suis avant afficheJobs\n");
 		affiche_Jobs();
-		char* s = prompt(0, NULL);
+		int nbjobs=(globalJobs==NULL)?0:globalJobs->nbJobs;
+		char* s = prompt(nbjobs, NULL);
 		char* line = readline(s);
 		free(s);
 		add_history(line);
@@ -149,18 +174,30 @@ int recup_line(char* line) {
 				}
 			//creer un processus fils si c'est une commande externe 
 			int r;
+			
 			if ((r = fork()) == 0) {
+				setpgid(0,0);
+				struct sigaction sa;
+				memset(&sa, 0, sizeof(struct sigaction));
+				sa.sa_handler = SIG_DFL;
+				appliquerActionsurSignaux(&sa,signalIgnored,6);
 				v = traitement_cmdExtern(cmd);
 				free_index(cmd);
 				exit(v);
-				}
+			}
 			else { //procesus pere
 				int status = 0;
 				if (!bg) {
 					waitpid(r, &status, 0);
+					enum etat etatfils=getEtat(status);
+					
+					if(!(etatfils==DONE || etatfils==KILLED || etatfils== DETACHED)){
+						printf("etat de fils %d\n",etatfils);
+						add_Job(cmd,r);
+					}
 					int fils_vr = WEXITSTATUS(status);
 					v = fils_vr;
-					}
+				}
 				else {
 					add_Job(cmd, r);
 					v = 0;
@@ -230,7 +267,7 @@ int traitement_cmdExtern(set_word* cmd) {
 	perror(cmd->names[0]);
 	return 1;
 
-	}
+}
 
 int recupchiffre(char* str) {
 	char digits[strlen(str)];
@@ -367,7 +404,7 @@ int redirectSortieEntree(char redir, set_word* cmd, int index) {
 				}
 
 			break;
-		case 'b':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_RDWR, 0644);
+		case 'b':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_RDWR, 0666);
 			//printf("je suis la numero de fd %d\n",fd);
 			if (fd > 0) {
 				dup2(fd, 1);
@@ -378,7 +415,7 @@ int redirectSortieEntree(char redir, set_word* cmd, int index) {
 				return 1;
 				}
 			break;
-		case 'c':fd = open(cmd->names[index + 1], O_CREAT | O_TRUNC | O_WRONLY, 0644);
+		case 'c':fd = open(cmd->names[index + 1], O_CREAT | O_TRUNC | O_WRONLY, 0666);
 			if (fd > 0) {
 				dup2(fd, 1);
 				}
@@ -388,7 +425,7 @@ int redirectSortieEntree(char redir, set_word* cmd, int index) {
 				}
 			break;
 		case 'd':
-			fd = open(cmd->names[index + 1], O_CREAT | O_APPEND | O_WRONLY, 0644);
+			fd = open(cmd->names[index + 1], O_CREAT | O_APPEND | O_WRONLY, 0666);
 			//printf("je suis >>\n");
 			if (fd > 0) {
 				dup2(fd, 1);
@@ -398,7 +435,7 @@ int redirectSortieEntree(char redir, set_word* cmd, int index) {
 				return 1;
 				}
 			break;
-		case 'e':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_RDWR, 0644);
+		case 'e':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_RDWR, 0666);
 			if (fd > 0) {
 				dup2(fd, 2);
 				}
@@ -407,7 +444,7 @@ int redirectSortieEntree(char redir, set_word* cmd, int index) {
 				return 1;
 				}
 			break;
-		case 'f':fd = open(cmd->names[index + 1], O_CREAT | O_TRUNC | O_WRONLY, 0644);
+		case 'f':fd = open(cmd->names[index + 1], O_CREAT | O_TRUNC | O_WRONLY, 0666);
 			if (fd > 0) {
 				dup2(fd, 2);
 				}
@@ -416,7 +453,7 @@ int redirectSortieEntree(char redir, set_word* cmd, int index) {
 				return 1;
 				}
 			break;
-		case 'g':fd = open(cmd->names[index + 1], O_CREAT | O_APPEND | O_WRONLY, 0644);
+		case 'g':fd = open(cmd->names[index + 1], O_CREAT | O_APPEND | O_WRONLY, 0666);
 			if (fd > 0) {
 				dup2(fd, 2);
 				}

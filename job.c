@@ -1,8 +1,7 @@
 #include "job.h"
 
-#define TOSTRING(x) #x
+static char *etat[] ={"Running","Done", "Stopped", "Detached", "Killed"};
 
-static char *etat[] ={TOSTRING(RUNNING),TOSTRING(DONE), TOSTRING(STOPPED), TOSTRING(DETACHED), TOSTRING(KILLED)};
 
 Globaljob *globalJobs=NULL;
 static unsigned numjob=0;
@@ -137,10 +136,9 @@ void add_Job( set_word *cmd, pid_t p){
 			globalJobs->dernier=j;
 
 		}else{
-			j->nb=globalJobs->dernier->nb+1;
-			globalJobs->dernier->suiv = j;
-        	globalJobs->dernier = j;
-
+			j->nb=globalJobs->premier->nb+1;
+			j->suiv=globalJobs->premier;
+			globalJobs->premier=j;
 		}
         
         // voir si sa ne change rien au nb du dernier
@@ -269,7 +267,6 @@ void affiche_Jobs(){
 		if(tmp->etatchange){
 			//printf("je suis la %p\n",tmp);
 			affiche(tmp);
-			
 		}
 		tmp=suiv;
 	}
@@ -289,6 +286,7 @@ void recupEtat(){
 				tmp->etatchange=1;
     		}
             else if (WIFSTOPPED(status)) {
+				printf("je suis là dans la cas stopped\n");
 				tmp->etat=STOPPED;
 				tmp->etatchange=1;
 			}
@@ -301,10 +299,7 @@ void recupEtat(){
 					default: ;
 				}
     		}
-        }else{
-			//printf("La commande n'a pas chenger ETAT\n");
-
-		}
+        }
 		tmp=suiv;
 		
     }
@@ -339,7 +334,7 @@ int affiche(job * tmp){
 	//printf("%s\n",str);
     strcat(res, str);
     strcat(res,"\002");
-	dprintf(STDERR_FILENO,"%s \n",res);
+	dprintf(STDERR_FILENO,"%s\n",res);
     libererJobsFinished(tmp);
     return 0;
 }
@@ -426,14 +421,14 @@ int mykill(int jp, int sig){
     if(sig == SIGTSTP){
         tmp->etat = STOPPED;
     }       
-    vr = kill(tmp->groupepid, sig);
+    vr = kill(-(tmp->groupepid), sig);
     //puts("fin kill");
 	recupEtat();
     return vr;
 }
 
 int estPid(int jp){
-   return jp > globalJobs->dernier->nb;
+   return jp > globalJobs->premier->nb;
 }
 
 void miseAjourJob(){
