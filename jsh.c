@@ -6,18 +6,18 @@
 
 
 char* prompt(int, char**);
-int recup_line(char  *);
-int recupchiffre(char * str);
+int recup_line(char*);
+int recupchiffre(char* str);
 int recup_redirected(set_word* cmd);
 int traitement_cmdInter(char** arg, int nb);
 int traitement_cmdExtern(set_word* cmd);
-int est_commnde_fg(set_word *cmd);
+int est_commnde_fg(set_word* cmd);
 int isRedirected(set_word* cmd);
-int redirect(char redir,set_word* cmd,int index);
-int pos_caractère_special(set_word *cmd);
+int redirect(char redir, set_word* cmd, int index);
+int pos_caractère_special(set_word* cmd);
 
-static int stop=0;
-static int vr=0;
+static int stop = 0;
+static int vr = 0;
 
 int main(void) {
 	//initialiser le repertoire du travail 
@@ -34,7 +34,7 @@ int main(void) {
 	sigaction(SIGTTOU, &sa, NULL);
 	sigaction(SIGTSTP, &sa, NULL);
 
-	
+
 	do {
 
 		rl_outstream = stderr;
@@ -68,20 +68,21 @@ int main(void) {
 
 // l'affichage des lignes de commande et de leur execution
 
-char *prompt(int jobs, char **cmd){
-    char *res = malloc(sizeof(char)*PATH_MAX);
-    sprintf(res,"\001");
-    char couleur[20];
+char* prompt(int jobs, char** cmd) {
+	char* res = malloc(sizeof(char) * PATH_MAX);
+	sprintf(res, "\001");
+	char couleur[20];
 
-    sprintf(couleur,"\033[33m[%d]", jobs );
-    strcat(res,couleur);
-    char prompt[LIMIT_PROMPT];
-    prompt[0]='\0';
+	sprintf(couleur, "\033[33m[%d]", jobs);
+	strcat(res, couleur);
+	char prompt[LIMIT_PROMPT];
+	prompt[0] = '\0';
 
-    if(strlen(repCourant)>=LIMIT_PROMPT){
-        sprintf(prompt, "%s", "...");
-        strcat(prompt, repCourant+(strlen(repCourant)-20));
-    } else strcat(prompt, repCourant);
+	if (strlen(repCourant) >= LIMIT_PROMPT) {
+		sprintf(prompt, "%s", "...");
+		strcat(prompt, repCourant + (strlen(repCourant) - 20));
+		}
+	else strcat(prompt, repCourant);
 
 	char* tmp = malloc(sizeof(char) * PATH_MAX);
 	sprintf(tmp, "\033[36m%s\033[00m", prompt);
@@ -99,66 +100,68 @@ char *prompt(int jobs, char **cmd){
 	strcat(res, "\002");
 	return res;
 
-}
-
-
-
-int est_commnde_fg(set_word *cmd){
-	//printf("le nbr de cmd %d\n",cmd->nbr);
-	if(strcmp(cmd->names[cmd->nbr-1],"&")==0){
-		return 1;
 	}
+
+
+
+int est_commnde_fg(set_word* cmd) {
+	//printf("le nbr de cmd %d\n",cmd->nbr);
+	if (strcmp(cmd->names[cmd->nbr - 1], "&") == 0) {
+		return 1;
+		}
 	return 0;
-}
+	}
 
 
 // cette focntion sert à récupérer la ligne de commande 
 // et de traiter les différente commande
-int recup_line(char * line) {
+int recup_line(char* line) {
 	int v;
-	set_word * cmd=cons_index(line);
+	set_word* cmd = cons_index(line);
 	v = pos_caractère_special(cmd);
-    if(v==(cmd -> nbr)){
+	if (v == (cmd->nbr)) {
+		//printf("je suis apres la devant la commande interne\n");
 		if (estCommandeInter(cmd->names[0])) {
-			v= traitement_cmdInter(cmd->names, cmd->nbr);
-		}
-		else {
-			int bg=0;
-			if((bg=est_commnde_fg(cmd))){
-				free(cmd->names[cmd->nbr]);
-				cmd->names[cmd->nbr-1]=NULL;
-				cmd->nbr--;
+			v = traitement_cmdInter(cmd->names, cmd->nbr);
 			}
+		else {
+			int bg = 0;
+			if ((bg = est_commnde_fg(cmd))) {
+				free(cmd->names[cmd->nbr]);
+				cmd->names[cmd->nbr - 1] = NULL;
+				cmd->nbr--;
+				}
 			//creer un processus fils si c'est une commande externe 
 			int r;
-			if ((r=fork()) == 0) {
+			if ((r = fork()) == 0) {
 				v = traitement_cmdExtern(cmd);
 				free_index(cmd);
 				exit(v);
-			}
+				}
 			else { //procesus pere
 				int status = 0;
-				if(!bg){
-					waitpid(r,&status,0);
+				if (!bg) {
+					waitpid(r, &status, 0);
 					int fils_vr = WEXITSTATUS(status);
-					v= fils_vr;
-				}else{
-					add_Job(cmd,r);
-					v=0;
+					v = fils_vr;
+					}
+				else {
+					add_Job(cmd, r);
+					v = 0;
+					}
 				}
 			}
 		}
-	} else {
-		v=isRedirected(cmd);
+	else {
+		v = isRedirected(cmd);
 	}
 	free_index(cmd);
 	return v;
 
- 
 }
-
+/*
 int recup_redirected(set_word* cmd){
-    int v;
+	int v;
 	if (estCommandeInter(cmd->names[0])) {
 		v= traitement_cmdInter(cmd->names, cmd->nbr);
 	}
@@ -169,7 +172,7 @@ int recup_redirected(set_word* cmd){
 			cmd->names[cmd->nbr-1]=NULL;
 			cmd->nbr--;
 		}
-		//creer un processus fils si c'est une commande externe 
+		//creer un processus fils si c'est une commande externe
 		int r;
 		if ((r=fork()) == 0) {
 			v = traitement_cmdExtern(cmd);
@@ -188,77 +191,83 @@ int recup_redirected(set_word* cmd){
 			}
 		}
 	}
-    free_index(cmd);
-    return v;   
+	free_index(cmd);
+	return v;
 }
+*/
 
 // permet d'appeler les commandes internes
 
-int traitement_cmdInter(char **arg, int nb){
+int traitement_cmdInter(char** arg, int nb) {
 
-    if (strcmp(arg[0],"cd")==0){
-        return cd(arg[1]);
-    }
-    else if (strcmp(arg[0],"pwd")==0){
-        return pwd();
-    }else if (strcmp(arg[0],"?")==0){
-        printf("%d\n",vr);
-        return 0;
-    }
-    else if (strcmp(arg[0],"exit")==0){
-        int v=(arg[1]==NULL)?vr:atoi(arg[1]);
-		//printf("valeur v %d\n",v);
-		return myexit(v,&stop);
-        
-    } else if(strcmp(arg[0],"jobs")==0){
-		if(nb == 2){
-			return myjobs(*arg[1]+1, NULL);
+	if (strcmp(arg[0], "cd") == 0) {
+		return cd(arg[1]);
 		}
-		return myjobs(0, NULL);
-	} else if(strcmp(arg[0],"kill")==0){
-		switch (nb){
-		case 2:
-			if(*arg[1]=='%'){
-                int num = recupchiffre(arg[1]);
-                return mykill(num, SIGTERM);
-            }
-			else return mykill(atoi(arg[1]), SIGTERM);
-		case 3:
-			if(*arg[2]=='%'){
-                int num = recupchiffre(arg[2]);
-				return mykill(num, atoi(arg[1])*-1);
-			} else {
-				return mykill(atoi(arg[2]), atoi(arg[1])*-1);
+	else if (strcmp(arg[0], "pwd") == 0) {
+		return pwd();
+		}
+	else if (strcmp(arg[0], "?") == 0) {
+		printf("%d\n", vr);
+		return 0;
+		}
+	else if (strcmp(arg[0], "exit") == 0) {
+		int v = (arg[1] == NULL) ? vr : atoi(arg[1]);
+		//printf("valeur v %d\n",v);
+		return myexit(v, &stop);
+
+		}
+	else if (strcmp(arg[0], "jobs") == 0) {
+		if (nb == 2) {
+			return myjobs(*arg[1] + 1, NULL);
 			}
-        }
-    }else return 1;
-    return 0;
+		return myjobs(0, NULL);
+		}
+	else if (strcmp(arg[0], "kill") == 0) {
+		switch (nb) {
+			case 2:
+				if (*arg[1] == '%') {
+					int num = recupchiffre(arg[1]);
+					return mykill(num, SIGTERM);
+					}
+				else return mykill(atoi(arg[1]), SIGTERM);
+			case 3:
+				if (*arg[2] == '%') {
+					int num = recupchiffre(arg[2]);
+					return mykill(num, atoi(arg[1]) * -1);
+					}
+				else {
+					return mykill(atoi(arg[2]), atoi(arg[1]) * -1);
+					}
+			}
+		}
+	else return 1;
+	return 0;
 }
 //sert au traitement des fonction externe
-int traitement_cmdExtern(set_word * cmd){
-    execvp(cmd->names[0],cmd->names);
-    perror(cmd->names[0]);
-    return 1;
-   
-}
+int traitement_cmdExtern(set_word* cmd) {
+	execvp(cmd->names[0], cmd->names);
+	perror(cmd->names[0]);
+	return 1;
 
-int recupchiffre(char * str){
-    char digits[strlen(str)];
-    int j = 0, i=0;
-    for (; i < strlen(str); i++) {
-        if (isdigit(str[i])) {
-            digits[j] = str[i];
-            j++;
-        }
-    }
-    digits[j] = '\0';
+	}
+
+int recupchiffre(char* str) {
+	char digits[strlen(str)];
+	int j = 0, i = 0;
+	for (; i < strlen(str); i++) {
+		if (isdigit(str[i])) {
+			digits[j] = str[i];
+			j++;
+			}
+		}
+	digits[j] = '\0';
 
     return atoi(digits);
     
 }
 
 int pos_caractère_special(set_word* cmd) {
-     for (size_t i = 0;i < (cmd->nbr)-1;i++) {
+	for (size_t i = 0;i < (cmd->nbr) - 1;i++) {
 		if (strcmp(cmd->names[i], ">") == 0 ||
 			strcmp(cmd->names[i], "<") == 0 ||
 			strcmp(cmd->names[i], ">|") == 0 ||
@@ -268,94 +277,144 @@ int pos_caractère_special(set_word* cmd) {
 			strcmp(cmd->names[i], "2>>") == 0 ||
 			strcmp(cmd->names[i], "|") == 0 ||
 			strcmp(cmd->names[i], "&") == 0
-			) 
-		{
+			)
+			{
 			return i;
-		}
+			}
 
-	}
+		}
 	// s'il n'existe pas de caractère special
 	return cmd->nbr;
-}
+	}
 
-int isRedirected(set_word* cmd){
-    for(int i=0;i<(cmd -> nbr)-1;++i){
-		if(!strcmp("<",cmd -> names[i])){
-	            return redirect('a',cmd,i);
-	        }
-	        if(!strcmp(">",cmd -> names[i])){
-	            return redirect('b',cmd,i);
-	        }
-	        if(!strcmp(">|",cmd -> names[i])){
-	            return redirect('c',cmd,i);
-	        }
-	        if(!strcmp(">>",cmd -> names[i])){
-	            return redirect('d',cmd,i);
-	        }
-	        if(!strcmp("2>",cmd -> names[i])){
-	            return redirect('e',cmd,i);
-	        }
-	        if(!strcmp("2>|",cmd -> names[i])){
-	            return redirect('f',cmd,i);
-	        }
-	        if(!strcmp("2>>",cmd -> names[i])){
-	            return redirect('g',cmd,i);
+int isRedirected(set_word* cmd) {
+	char redir = '\0';
+	int i;
+	for (i = 0;i < (cmd->nbr) - 1;++i) {
+		if (!strcmp("<", cmd->names[i])) {
+			redir = 'a';
+			break;
+			}
+		if (!strcmp(">", cmd->names[i])) {
+			redir = 'b';
+			break;
+			}
+		if (!strcmp(">|", cmd->names[i])) {
+			redir = 'c';
+			break;
+			}
+		if (!strcmp(">>", cmd->names[i])) {
+			redir = 'd';
+			break;
+			}
+		if (!strcmp("2>", cmd->names[i])) {
+			redir = 'e';
+			break;
+			}
+		if (!strcmp("2>|", cmd->names[i])) {
+			redir = 'f';
+			break;
+			}
+		if (!strcmp("2>>", cmd->names[i])) {
+			redir = 'g';
+			break;
+			}
+
 		}
-    }
-    return 1;
+	if (redir != '\0') {
+		return redirect(redir,cmd,i);
+	}
+	return 1;
 }
 
-int redirect(char redir,set_word* cmd,int index){
-    int fd=0;
-    pid_t p = fork();
-    int status;
-    switch(p){
-        case -1: return 1;//break;
-        case 0: switch(redir){
-			case 'a':fd=open(cmd->names[index+1],'r');
-						if(fd>0){
-							dup2(fd,0);
-							exit(recup_redirected(truncSet(cmd,index)));
-						}
-						break;
-			case 'b':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_RDWR);
-						if(fd>0){
-							dup2(fd,1);
-							exit(recup_redirected(truncSet(cmd,index-1)));
-						}
-						break;
-			case 'c':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_TRUNC);
-						if(fd>0){
-							dup2(fd,1);
-							exit(recup_redirected(truncSet(cmd,index-1)));
-						}
-						break;
-			case 'd':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_APPEND);
-						if(fd>0){
-							dup2(fd,1);
-							exit(recup_redirected(truncSet(cmd,index-1)));
-						}
-						break;
-			case 'e':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_RDWR);
-						if(fd>0){
-							dup2(fd,2);
-							exit(recup_redirected(truncSet(cmd,index-1)));
-						}
-						break;
-			case 'f':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_TRUNC);
-						if(fd>0){
-							dup2(fd,2);
-							exit(recup_redirected(truncSet(cmd,index-1)));
-						}
-						break;
-			case 'g':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_APPEND);
-						if(fd>0){
-							dup2(fd,2);
-							exit(recup_redirected(truncSet(cmd,index-1)));
-						}
-						break;
-      	}
-    	default: wait(&status);kill(p,SIGTERM);break;
-    }
-    return 0;
+int redirect(char redir, set_word* cmd, int index) {
+	int fd = 0;
+	int fdint=dup(STDIN_FILENO);
+	int fdout=dup(STDOUT_FILENO);
+	int fderr=dup(STDERR_FILENO);
+	switch (redir) {
+		case 'a':fd = open(cmd->names[index + 1], O_RDONLY);
+			if (fd > 0) {
+				dup2(fd, 0);
+				}
+			else {
+				perror("open");
+				return 1;
+				}
+
+			break;
+		case 'b':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_RDWR, 0644);
+			//printf("je suis la numero de fd %d\n",fd);
+			if (fd > 0) {
+				dup2(fd, 1);
+				//printf("je suis la 379\n");
+				}
+			else {
+				perror("open");
+				return 1;
+				}
+			break;
+		case 'c':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_TRUNC, 0644);
+			if (fd > 0) {
+				dup2(fd, 1);
+				}
+			else {
+				perror("open");
+				return 1;
+				}
+			break;
+		case 'd':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_APPEND, 0644);
+			if (fd > 0) {
+				dup2(fd, 1);
+				}
+			else {
+				perror("open");
+				return 1;
+				}
+			break;
+		case 'e':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_RDWR, 0644);
+			if (fd > 0) {
+				dup2(fd, 2);
+				}
+			else {
+				perror("open");
+				return 1;
+				}
+			break;
+		case 'f':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_TRUNC, 0644);
+			if (fd > 0) {
+				dup2(fd, 2);
+				}
+			else {
+				perror("open");
+				return 1;
+				}
+			break;
+		case 'g':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_APPEND, 0644);
+			if (fd > 0) {
+				dup2(fd, 2);
+				}
+			else {
+				perror("open");
+				return 1;
+				}
+			break;
+		default: break;
+	}
+	set_word* trunc = truncSet(cmd, index); 
+	char* s = toString(trunc);
+	int v = recup_line(s);
+	switch (redir) {
+		case 'a' : dup2(fdint,0);break;
+		case 'b' : dup2(fdout,1);break;
+		case 'c' : dup2(fdout,1);break;
+		case  'd' :dup2(fdout,1);break;
+		case 'e' : dup2(fderr,2);break;
+		case 'f' :dup2(fderr,2);break;
+		case 'g' :dup2(fderr,2);break;
+		default : break;		
+	}
+	free_index(trunc);
+	free(s);
+	return v;
 }

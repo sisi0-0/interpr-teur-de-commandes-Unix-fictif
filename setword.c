@@ -121,23 +121,16 @@ set_word *truncSet(set_word *src,size_t nb){
   //creer le nouveau set_word qui contient nb premiers element de src.
   set_word *newS=malloc(sizeof(set_word));
   assert(newS!=NULL);
-  newS->nbr=nb+1;
-  newS->names=malloc(sizeof(char*)*newS->nbr);
+  newS->nbr=nb;
+  newS->names=malloc(sizeof(char*)*(nb+1));
 
   for(size_t i=0;i<nb;i++){
-    newS->names[i]=src->names[i];
+    newS->names[i]=malloc(strlen(src->names[i])+1);
+	sprintf(newS->names[i],"%s",src->names[i]);
   }
   newS->names[nb]=NULL;
+  return newS;
 
-
-   // trunquer le truc
-    src->names=src->names+nb;
-    src->nbr-=nb;
-
-   return newS;
-
-
-  
 }
 
 // convertion des données dans p->names en chaine de caractères 
