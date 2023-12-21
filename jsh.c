@@ -22,25 +22,13 @@ int main(void) {
 	// initialiser la liste de job 
 	//initGlobalJob(); 
     // ajout job test
-	printf("debut\n");
+	/*printf("debut\n");
 	set_word *test = cons_index("test1");
     pid_t pid = 123;
 	printf("je suis la \n");
     add_Job(test, pid);
-	
-    printf("dernier num jsh: %d\n", globalJobs->dernier->nb);
 	free_index(test);
-    test = cons_index("test lulu");
-    pid = 456;
-    add_Job(test,pid);
-    printf("dernier num jsh: %d\n", globalJobs->dernier->nb);
-    pid =789;
-	free_index(test);
-    test = cons_index("test liii");
-    add_Job(test, pid);
-        printf("dernier num jsh: %d\n", globalJobs->dernier->nb);
-	freeJobs(1);
-    //free_index(test);
+	*/
 
 	struct sigaction sa;
 	memset(&sa, 0, sizeof(struct sigaction));
@@ -53,30 +41,27 @@ int main(void) {
 	sigaction(SIGTTOU, &sa, NULL);
 	sigaction(SIGTSTP, &sa, NULL);
 
-	rl_outstream = stderr;
+	
 	do {
-		char* s = prompt(0, NULL);
-		char tmp[PATH_MAX];
-		sprintf(tmp,"%s",s);
-		//printf("je suis la avant free");
+		rl_outstream = stderr;
+		char* s = prompt(0, NULL);	
+		char* line = readline(s);
 		free(s);
-
-		char* line = readline(tmp);
 		add_history(line);
 		if (line != NULL) {
 			if (strlen(line) > 0) {
 				vr=recup_line(line);
-				free(line);
+				//printf("\n");	
 			}
 		}
 		else {
-			break;
 			myexit(0,&stop);
 		}
-		/*un_tour_au_jobtab();*/
-		
+		free(line);
+		recupEtat();
+		affiche_Jobs();
 		} while (!stop);
-
+		
 		free(repCourant);
 		free(precRepTravail);
 
@@ -184,17 +169,15 @@ int traitement_cmdInter(char **arg, int nb){
         return 0;
     }
     else if (strcmp(arg[0],"exit")==0){
-        stop=0;
-        if(arg[1]==NULL){
-            return vr;
-        }else{
-            return myexit(vr , &stop);
-        }
+        int v=(arg[1]==NULL)?vr:atoi(arg[1]);
+		//printf("valeur v %d\n",v);
+		return myexit(v,&stop);
         
     } else if(strcmp(arg[0],"jobs")==0){
 		if(nb == 2){
 			return myjobs(*arg[1]+1, NULL);
 		}
+		//printf("jobs sans options\n");
 		return myjobs(0, NULL);
 	} else if(strcmp(arg[0],"kill")==0){
 		switch (nb){

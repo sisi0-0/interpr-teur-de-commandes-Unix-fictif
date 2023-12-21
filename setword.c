@@ -67,7 +67,7 @@ char *extract_name(char *w,int *pl){
 
 
 void free_index(set_word *pi){
-  for (int i =0;i<pi->nbr;i++){
+  for (int i =0;i<pi->nbr+1;i++){
     free(pi->names[i]);
   }
   free(pi->names);
@@ -151,10 +151,11 @@ char *toString(set_word *p){
   for(size_t i=0;i<p->nbr;i++){
     strcat(s,p->names[i]);
     if(i!=p->nbr-1){
-      strcat(s,"/");
+      strcat(s," ");
     }
     
   }
+  //printf("la copie string %s\n",s);
   return s;
   
 }
