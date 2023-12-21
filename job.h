@@ -49,7 +49,7 @@ extern listArbPid *initListArbPid(pid_t p);
 extern void freeList(listArbPid *list);
 extern void add_Job( set_word *cmd, pid_t p);
 extern void freeGlobaljobs(void);
-extern int affiche(job * tmp); // méthode auxilière pour afficher les jobs
+extern int affiche(job * tmp,int fd); // méthode auxilière pour afficher les jobs
 extern void affiche_Jobs(void);
 extern int estPid(int jp);
 extern job * rechercheJob(int jp);
