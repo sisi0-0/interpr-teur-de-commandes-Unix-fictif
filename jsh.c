@@ -21,56 +21,47 @@ char redirection_char(set_word* cmd, int pos);
 
 static int stop = 0;
 static int vr = 0;
-static int signalIgnored[]={SIGINT,SIGTERM,SIGTTIN,SIGQUIT,SIGTTOU,SIGTSTP};
+static int signalIgnored[] = { SIGINT,SIGTERM,SIGTTIN,SIGQUIT,SIGTTOU,SIGTSTP };
 
 
-int appliquerActionsurSignaux(struct sigaction *s,int * signal,int size){
-	for(size_t i=0;i<size;i++){
-		
-		int v=sigaction(signal[i], s, NULL);
-		if(v<0) return 1;
+int appliquerActionsurSignaux(struct sigaction* s, int* signal, int size) {
+	for (size_t i = 0;i < size;i++) {
+
+		int v = sigaction(signal[i], s, NULL);
+		if (v < 0) return 1;
+		}
+	return 0;
+
+	}
+enum etat getEtat(int status) {
+
+	if (WIFEXITED(status)) {
+		return DONE;
+		}
+	else if (WIFSTOPPED(status)) {
+		return STOPPED;
+		}
+	else if (WIFSIGNALED(status)) {
+		switch (WTERMSIG(status)) {
+			case SIGTERM:
+			case SIGKILL: return KILLED;
+
+			}
 	}
 	return 0;
-	
 }
-enum etat getEtat(int status){
-	if(WIFEXITED(status)){
-		return DONE;
-	}else if(WIFSTOPPED(status)){
-		return STOPPED;
-	}else if(WIFSIGNALED(status)){
-		if(WTERMSIG(status)){
-			return  KILLED;
-		}
-		
-		if(WIFSTOPPED(status)){
-			return STOPPED;
-		}
-	}
-	return RUNNING;
-}
+
 
 
 
 int main(void) {
 	//initialiser le repertoire du travail 
 	repCourant = construirePath();
-	// initialiser la liste de job 
-	//initGlobalJob(); 
-	// ajout job test
-	/*printf("debut\n");
-	set_word *test = cons_index("test1");
-	pid_t pid = 123;
-	printf("je suis la \n");
-	add_Job(test, pid);
-	free_index(test);
-	*/
-
 	struct sigaction sa;
 	memset(&sa, 0, sizeof(struct sigaction));
 	sa.sa_handler = SIG_IGN;
-	appliquerActionsurSignaux(&sa,signalIgnored,6);
-	
+	appliquerActionsurSignaux(&sa, signalIgnored, 6);
+
 	do {
 
 		rl_outstream = stderr;
@@ -78,7 +69,7 @@ int main(void) {
 		recupEtat();
 		//printf("je suis avant afficheJobs\n");
 		affiche_Jobs();
-		int nbjobs=(globalJobs==NULL)?0:globalJobs->nbJobs;
+		int nbjobs = (globalJobs == NULL) ? 0 : globalJobs->nbJobs;
 		char* s = prompt(nbjobs, NULL);
 		char* line = readline(s);
 		free(s);
@@ -96,9 +87,13 @@ int main(void) {
 			}
 		free(line);
 		} while (!stop);
-
+		
 		free(repCourant);
 		free(precRepTravail);
+		if(globalJobs!=NULL){
+			freeGlobaljobs();
+		}
+		
 
 		return vr;
 
@@ -174,30 +169,35 @@ int recup_line(char* line) {
 				}
 			//creer un processus fils si c'est une commande externe 
 			int r;
-			
+
 			if ((r = fork()) == 0) {
-				setpgid(0,0);
+				setpgid(0, 0);
 				struct sigaction sa;
 				memset(&sa, 0, sizeof(struct sigaction));
 				sa.sa_handler = SIG_DFL;
-				appliquerActionsurSignaux(&sa,signalIgnored,6);
+				appliquerActionsurSignaux(&sa, signalIgnored, 6);
 				v = traitement_cmdExtern(cmd);
 				free_index(cmd);
 				exit(v);
-			}
+				}
 			else { //procesus pere
+				//sleep(3);
 				int status = 0;
 				if (!bg) {
-					waitpid(r, &status, 0);
-					enum etat etatfils=getEtat(status);
-					
-					if(!(etatfils==DONE || etatfils==KILLED || etatfils== DETACHED)){
-						printf("etat de fils %d\n",etatfils);
-						add_Job(cmd,r);
+					while (waitpid(r, &status, WUNTRACED | WNOHANG) == 0) {
+						continue;
 					}
-					int fils_vr = WEXITSTATUS(status);
-					v = fils_vr;
-				}
+					int etat=getEtat(status);
+					if(etat==STOPPED){
+						add_Job(cmd,r);
+						globalJobs->premier->etat=etat;
+						globalJobs->premier->etatchange=1;
+						dprintf(STDERR_FILENO,"\n");
+					}else{
+						v=WEXITSTATUS(status);
+
+					}
+				}					
 				else {
 					add_Job(cmd, r);
 					v = 0;
@@ -267,7 +267,7 @@ int traitement_cmdExtern(set_word* cmd) {
 	perror(cmd->names[0]);
 	return 1;
 
-}
+	}
 
 int recupchiffre(char* str) {
 	char digits[strlen(str)];
@@ -466,21 +466,21 @@ int redirectSortieEntree(char redir, set_word* cmd, int index) {
 		}
 	return 0;
 
-}
-
-void deredirection(char redir,int fdint,int fdout,int fderr){
-	switch (redir) {
-			case 'a': dup2(fdint, 0);break;
-			case 'b': dup2(fdout, 1);break;
-			case 'c': dup2(fdout, 1);break;
-			case  'd':dup2(fdout, 1);break;
-			case 'e': dup2(fderr, 2);break;
-			case 'f':dup2(fderr, 2);break;
-			case 'g':dup2(fderr, 2);break;
-			default: break;
 	}
 
-}
+void deredirection(char redir, int fdint, int fdout, int fderr) {
+	switch (redir) {
+		case 'a': dup2(fdint, 0);break;
+		case 'b': dup2(fdout, 1);break;
+		case 'c': dup2(fdout, 1);break;
+		case  'd':dup2(fdout, 1);break;
+		case 'e': dup2(fderr, 2);break;
+		case 'f':dup2(fderr, 2);break;
+		case 'g':dup2(fderr, 2);break;
+		default: break;
+		}
+
+	}
 
 int redirect(char redir, set_word* cmd, int index) {
 	int fdint = dup(STDIN_FILENO);
@@ -490,41 +490,41 @@ int redirect(char redir, set_word* cmd, int index) {
 	int v = 0;
 
 	char redirectab[20];
-	memset(redirectab,0,20);
-	int postab=0;
-	redirectab[0]=redir;
+	memset(redirectab, 0, 20);
+	int postab = 0;
+	redirectab[0] = redir;
 	while (index != (cmd->nbr - 1)) {
 		//printf("index %d \n", index);
 		v = redirectSortieEntree(redir, cmd, index);
 		if (v != 0) {
 			break;
-		}
+			}
 		index++;
 		//printf("index %d \n", index);
-        
+
 		if (index < (cmd->nbr - 1)) {
 			index = pos_caractere_special(cmd, index);
 			redir = redirection_char(cmd, index);
-			if(redir!='0'){
+			if (redir != '0') {
 				postab++;
-				redirectab[postab]=redir;
+				redirectab[postab] = redir;
+				}
 			}
-		}
 
-	}
+		}
 	if (v == 0) { // la redirection est reussi
 		set_word* trunc = truncSet(cmd, pos);
 		char* s = toString(trunc);
 
 		v = recup_line(s);
-		
+
 		free_index(trunc);
 		free(s);
 
-	}
-	for(size_t i=0;redirectab[i]!=0;i++){
-		deredirection(redirectab[i],fdint,fdout,fderr);
-	}
+		}
+	for (size_t i = 0;redirectab[i] != 0;i++) {
+		deredirection(redirectab[i], fdint, fdout, fderr);
+		}
 
 	return v;
-}
+	}

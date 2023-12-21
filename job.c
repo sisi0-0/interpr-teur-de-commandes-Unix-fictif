@@ -120,7 +120,6 @@ void add_Job( set_word *cmd, pid_t p){
 		}
 		//printf("le numeorjob %d \n",numjob);
 		globalJobs->nbJobs=1;
-		globalJobs->nbJobsDone=0;
 		
 		j->nb=globalJobs->nbJobs;
 
@@ -147,7 +146,8 @@ void add_Job( set_word *cmd, pid_t p){
         
 		
     }
-    affiche(j);
+	globalJobs->premier->etatchange=1;
+    //affiche(j);
 }
 
 
@@ -223,28 +223,17 @@ void freeJobs(int n){ // segemtation fault
 
 
 }
-
-/*void initGlobalJob(){
-    job * j= malloc(sizeof(job));
-    if(j==NULL){
-        perror("init Global job");
-        exit(1);
-    }
-    j->cmd[0]='\0';
-    j->listpid=NULL;
-    j->suiv=NULL;
-    j->etat = RUNNING;
-    j->groupepid = getpid();
-    j->nb =0;
-
-    globalJobs = malloc(sizeof(Globaljob));
+/*
+Globaljob * createListJobs(){
+    
+    Globaljob * list = malloc(sizeof(Globaljob));
     if(globalJobs == NULL){
         perror("init global job");
         exit(1);
     }
-    globalJobs->nbJobs=0;
-    globalJobs->premier = j;
-    globalJobs->dernier = j;
+    list->nbJobs=0;
+    globalJobs->premier = NULL;
+    globalJobs->dernier = NULL;
 }
 */
 
@@ -266,7 +255,7 @@ void affiche_Jobs(){
 		job*suiv=tmp->suiv;
 		if(tmp->etatchange){
 			//printf("je suis la %p\n",tmp);
-			affiche(tmp);
+			affiche(tmp,STDERR_FILENO);
 		}
 		tmp=suiv;
 	}
@@ -280,13 +269,15 @@ void recupEtat(){
     job *tmp = globalJobs->premier;
     while (tmp!=NULL){
 		job*suiv=tmp->suiv;
-        if(waitpid(tmp->groupepid,&status,WNOHANG)!=0){
+		
+        if(waitpid(tmp->groupepid,&status,WNOHANG|WUNTRACED|WCONTINUED)!=0){
+			
 			if (WIFEXITED(status)){
 				tmp->etat=DONE;
 				tmp->etatchange=1;
     		}
             else if (WIFSTOPPED(status)) {
-				printf("je suis là dans la cas stopped\n");
+				//printf("je suis là dans la cas stopped\n");
 				tmp->etat=STOPPED;
 				tmp->etatchange=1;
 			}
@@ -298,7 +289,10 @@ void recupEtat(){
 					break;
 					default: ;
 				}
-    		}
+    		}else if(WIFCONTINUED(status)){
+				tmp->etat=RUNNING;
+				tmp->etatchange=1;
+			}
         }
 		tmp=suiv;
 		
@@ -309,7 +303,7 @@ void recupEtat(){
     return RUNNING;*/
 }
 
-int affiche(job * tmp){
+int affiche(job * tmp,int fd){
     char res[PATH_MAX];
 	tmp->etatchange=0;
 	
@@ -334,16 +328,18 @@ int affiche(job * tmp){
 	//printf("%s\n",str);
     strcat(res, str);
     strcat(res,"\002");
-	dprintf(STDERR_FILENO,"%s\n",res);
+	dprintf(fd,"%s\n",res);
     libererJobsFinished(tmp);
     return 0;
 }
+
 
 int myjobs(int j, char *op){ 
     int vr=0;
     if(globalJobs==NULL || globalJobs->premier==NULL){
         return 0;
     }
+
     if(globalJobs->dernier->nb< j){
         puts("ce numéro de jobs n'exite pas");
         return 1;
@@ -359,13 +355,13 @@ int myjobs(int j, char *op){
             tmp =tmp->suiv;
         }
         if(j==tmp->nb){
-            vr=affiche(tmp);
+            vr=affiche(tmp,STDOUT_FILENO);
 			libererJobsFinished(tmp);
 
         }
     } else {
         while (tmp!=NULL && vr!=1){
-            vr=affiche(tmp);
+            vr=affiche(tmp,STDOUT_FILENO);
 			libererJobsFinished(tmp);
             tmp = tmp->suiv;
         }       
@@ -436,7 +432,7 @@ void miseAjourJob(){
 
     while (tmp!=NULL){
         if(tmp->etat==DONE){
-            affiche(tmp);
+            affiche(tmp,STDERR_FILENO);
             freeJobs(tmp->nb);
         }
     }
