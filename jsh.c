@@ -9,7 +9,6 @@ char* prompt(int, char**);
 int recup_line(char  *);
 int recupchiffre(char * str);
 int recup_redirected(set_word* cmd);
-char * chaine( set_word *cmd);
 int traitement_cmdInter(char** arg, int nb);
 int traitement_cmdExtern(set_word* cmd);
 int est_commnde_fg(set_word *cmd);
@@ -23,16 +22,6 @@ static int vr=0;
 int main(void) {
 	//initialiser le repertoire du travail 
 	repCourant = construirePath();
-	// initialiser la liste de job 
-	//initGlobalJob(); 
-    // ajout job test
-	/*printf("debut\n");
-	set_word *test = cons_index("test1");
-    pid_t pid = 123;
-	printf("je suis la \n");
-    add_Job(test, pid);
-	free_index(test);
-	*/
 
 	struct sigaction sa;
 	memset(&sa, 0, sizeof(struct sigaction));
@@ -48,34 +37,34 @@ int main(void) {
 	
 	do {
 
-			rl_outstream = stderr;
-			//printf("je suis avant recuEtat\n");
-			recupEtat();
-			//printf("je suis avant afficheJobs\n");
-			affiche_Jobs();
-			char* s = prompt(0, NULL);	
-			char* line = readline(s);
-			free(s);
-			add_history(line);
-			if (line != NULL) {
-				if (strlen(line) > 0) {
-					vr=recup_line(line);
-					//printf("retourner du recupline\n");
-				}
+		rl_outstream = stderr;
+		//printf("je suis avant recuEtat\n");
+		recupEtat();
+		//printf("je suis avant afficheJobs\n");
+		affiche_Jobs();
+		char* s = prompt(0, NULL);	
+		char* line = readline(s);
+		free(s);
+		add_history(line);
+		if (line != NULL) {
+			if (strlen(line) > 0) {
+				vr=recup_line(line);
+				//printf("retourner du recupline\n");
 			}
-			else {
-				myexit(0,&stop);
-			}
-			free(line);
-		
-		} while (!stop);
-		
-		free(repCourant);
-		free(precRepTravail);
+		}
+		else {
+			myexit(0,&stop);
+		}
+		free(line);
+	
+	} while (!stop);
+	
+	free(repCourant);
+	free(precRepTravail);
 
-		return vr;
+	return vr;
 
-	}
+}
 
 // l'affichage des lignes de commande et de leur execution
 
@@ -267,19 +256,6 @@ int recupchiffre(char * str){
     return atoi(digits);
     
 }
-char * chaine( set_word *cmd){    
-    int total_length = 0;
-    for (int i = 0; i < cmd->nbr; i++) {
-        total_length += strlen(cmd->names[i]);
-    }
-    char* result = (char*)malloc(total_length + 1);
-    result[0] = '\0';
-    for (int i = 0; i < cmd->nbr; i++) {
-        strcat(result, cmd->names[i]);
-        strcat(result, " ");
-    }
-    return result;
-}
 
 int pos_caractère_special(set_word* cmd) {
      for (size_t i = 0;i < (cmd->nbr)-1;i++) {
@@ -334,52 +310,52 @@ int redirect(char redir,set_word* cmd,int index){
     pid_t p = fork();
     int status;
     switch(p){
-        case -1: return 1;break;
+        case -1: return 1;//break;
         case 0: switch(redir){
-                    case 'a':fd=open(cmd->names[index+1],'r');
-                             if(fd>0){
-                                 dup2(fd,0);
-				 exit(recup_redirected(truncSet(cmd,index)));
-                             }
-                             break;
-                    case 'b':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_RDWR);
-                             if(fd>0){
-                                 dup2(fd,1);
-				 exit(recup_redirected(truncSet(cmd,index-1)));
-                             }
-                             break;
-                    case 'c':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_TRUNC);
-                             if(fd>0){
-                                 dup2(fd,1);
-				 exit(recup_redirected(truncSet(cmd,index-1)));
-                             }
-                             break;
-                    case 'd':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_APPEND);
-                             if(fd>0){
-                                 dup2(fd,1);
-                                 exit(recup_redirected(truncSet(cmd,index-1)));
-                             }
-                             break;
-                    case 'e':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_RDWR);
-                             if(fd>0){
-                                 dup2(fd,2);
-                                 exit(recup_redirected(truncSet(cmd,index-1)));
-                             }
-                             break;
-                    case 'f':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_TRUNC);
-                             if(fd>0){
-                                 dup2(fd,2);
-                                 exit(recup_redirected(truncSet(cmd,index-1)));
-                             }
-                             break;
-                    case 'g':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_APPEND);
-                             if(fd>0){
-                                 dup2(fd,2);
-                                 exit(recup_redirected(truncSet(cmd,index-1)));
-                             }
-                             break;
-      }
-    default: wait(&status);kill(p,SIGTERM);break;
+			case 'a':fd=open(cmd->names[index+1],'r');
+						if(fd>0){
+							dup2(fd,0);
+							exit(recup_redirected(truncSet(cmd,index)));
+						}
+						break;
+			case 'b':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_RDWR);
+						if(fd>0){
+							dup2(fd,1);
+							exit(recup_redirected(truncSet(cmd,index-1)));
+						}
+						break;
+			case 'c':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_TRUNC);
+						if(fd>0){
+							dup2(fd,1);
+							exit(recup_redirected(truncSet(cmd,index-1)));
+						}
+						break;
+			case 'd':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_APPEND);
+						if(fd>0){
+							dup2(fd,1);
+							exit(recup_redirected(truncSet(cmd,index-1)));
+						}
+						break;
+			case 'e':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_RDWR);
+						if(fd>0){
+							dup2(fd,2);
+							exit(recup_redirected(truncSet(cmd,index-1)));
+						}
+						break;
+			case 'f':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_TRUNC);
+						if(fd>0){
+							dup2(fd,2);
+							exit(recup_redirected(truncSet(cmd,index-1)));
+						}
+						break;
+			case 'g':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_APPEND);
+						if(fd>0){
+							dup2(fd,2);
+							exit(recup_redirected(truncSet(cmd,index-1)));
+						}
+						break;
+      	}
+    	default: wait(&status);kill(p,SIGTERM);break;
     }
     return 0;
 }

@@ -5,7 +5,6 @@
 static char *etat[] ={TOSTRING(RUNNING),TOSTRING(DONE), TOSTRING(STOPPED), TOSTRING(DETACHED), TOSTRING(KILLED)};
 
 Globaljob *globalJobs=NULL;
-static unsigned numjob=0;
 
 // voir comment ajouter les enfants 
 noeudPid *add_NoeudPid(pid_t p, int nbEnfant){
@@ -54,12 +53,8 @@ arboPid *initArboPid(noeudPid *no){
 }
 
 void freeArb(arboPid *arb){
-    //puts("dans free arb");
-    //printf("racine : %p\n", arb->racine);
     if(arb->racine!=NULL) freeNoeud(arb->racine);
-    //puts("free arb 2");
-    free(arb); //munmap_chunk(): invalid pointer
-    //puts("fin free arb");
+    free(arb); 
 }
 
 // besoin de la fonctionnamité des pipe
@@ -77,23 +72,13 @@ listArbPid *initListArbPid(pid_t p ){
 }
 
 void freeList(listArbPid *li){
-    //puts("dans free list");
     arboPid *tmp = li->premier;
-    //puts("implémentation tmp");
-    //printf("tmp racine dans list: %p\n", tmp->racine);
     while (tmp!=NULL){
-        //puts("dans le while");
-        li->premier = tmp->suiv;
-          //puts("dans le while 2");
-      
+        li->premier = tmp->suiv;      
         if (tmp!=NULL) freeArb(tmp);
-        //puts("dans le while 3");
-
         tmp = li->premier;
-        //puts("fin du while");
     }
 	free(li);
-    //puts("fin free list");
 }
 
 void add_Job( set_word *cmd, pid_t p){
@@ -111,23 +96,16 @@ void add_Job( set_word *cmd, pid_t p){
 	
 	
     if(globalJobs==NULL){ 
-        /*globalJobs->dernier = j;
-        globalJobs->premier->suiv = globalJobs->dernier;
-        j->nb = 1;
-        numjob=1;*/
 		globalJobs=malloc(sizeof(Globaljob));
 		if(globalJobs==NULL){
 			perror("malloc initglobalJObs");
 		}
-		//printf("le numeorjob %d \n",numjob);
 		globalJobs->nbJobs=1;
-		globalJobs->nbJobsDone=0;
 		
 		j->nb=globalJobs->nbJobs;
 
 		globalJobs->premier=j;
 		globalJobs->dernier=j;
-		//printf("je suis la apres la premier noeud\n");
 		
     } else {
 		globalJobs->nbJobs++;
@@ -142,11 +120,6 @@ void add_Job( set_word *cmd, pid_t p){
         	globalJobs->dernier = j;
 
 		}
-        
-        // voir si sa ne change rien au nb du dernier
-        //printf("dernier num job : %d\n", globalJobs->dernier->nb);
-        //printf(" num job : %d\n", numjob);
-        
 		
     }
     affiche(j);
@@ -175,80 +148,8 @@ void freeJobs(int n){ // segemtation fault
 	free_index(tmp->cmd);
 	freeList(tmp->listpid);
 	free(tmp);	
-
-    /*if(estPid(n)){
-        while (tmp->suiv!=NULL && tmp->groupepid!=n){
-            previous = tmp;
-            tmp = tmp->suiv ;
-        }
-        
-    } else {
-        if(n==numjob) globalJobs->nbJobs--;
-        while ((tmp->suiv != NULL) && (tmp->suiv->nb != n) ){
-            previous = tmp;
-            tmp = tmp->suiv ;
-        }
-    }
-    if(previous==NULL){
-        globalJobs->premier = tmp->suiv;
-
-        free_index(tmp->cmd);
-        if(tmp->listpid!=NULL) freeList(tmp->listpid);
-                        puts("apres le free list");
-
-        free(tmp);
-    } 
-    else if(tmp== globalJobs->dernier){
-        globalJobs->dernier = previous;
-        
-        free(tmp->cmd);
-                puts("avant le free list");
-
-        if(tmp->listpid!=NULL) freeList(tmp->listpid);
-                puts("apres le free list");
-
-        free(tmp);
-    } else {
-        puts("apres if et else if de free jobs");
-        if(tmp->suiv->nb ==n){
-            previous =tmp;
-            tmp =tmp->suiv;
-
-            previous->suiv = tmp->suiv;
-
-           // free(tmp->cmd);
-            if(tmp->listpid!=NULL) freeList(tmp->listpid);
-            free(tmp);
-        }
-    }
-    globalJobs->nbJobs--;*/
-
-
 }
 
-/*void initGlobalJob(){
-    job * j= malloc(sizeof(job));
-    if(j==NULL){
-        perror("init Global job");
-        exit(1);
-    }
-    j->cmd[0]='\0';
-    j->listpid=NULL;
-    j->suiv=NULL;
-    j->etat = RUNNING;
-    j->groupepid = getpid();
-    j->nb =0;
-
-    globalJobs = malloc(sizeof(Globaljob));
-    if(globalJobs == NULL){
-        perror("init global job");
-        exit(1);
-    }
-    globalJobs->nbJobs=0;
-    globalJobs->premier = j;
-    globalJobs->dernier = j;
-}
-*/
 
 void freeGlobaljobs(){
     job *tmp = globalJobs->premier;
@@ -267,9 +168,7 @@ void affiche_Jobs(){
 	while(tmp!=NULL){
 		job*suiv=tmp->suiv;
 		if(tmp->etatchange){
-			//printf("je suis la %p\n",tmp);
 			affiche(tmp);
-			
 		}
 		tmp=suiv;
 	}
