@@ -171,36 +171,36 @@ int recup_line(char * line) {
 int recup_redirected(set_word* cmd){
     int v;
 	if (estCommandeInter(cmd->names[0])) {
-		v= traitement_cmdInter(cmd->names, cmd->nbr);
+	  v= traitement_cmdInter(cmd->names, cmd->nbr);
 	}
 	else {
-		int bg=0;
-		if((bg=est_commnde_fg(cmd))){
-			free(cmd->names[cmd->nbr]);
-			cmd->names[cmd->nbr-1]=NULL;
-			cmd->nbr--;
-		}
-		//creer un processus fils si c'est une commande externe 
-		int r;
-		if ((r=fork()) == 0) {
-			v = traitement_cmdExtern(cmd);
-			free_index(cmd);
-			exit(v);
-		}
-		else { //procesus pere
-			int status = 0;
-			if(!bg){
-				waitpid(r,&status,0);
-				int fils_vr = WEXITSTATUS(status);
-				v= fils_vr;
-			}else{
-				add_Job(cmd,r);
-				v=0;
-			}
-		}
+	                int bg=0;
+                        if((bg=est_commnde_fg(cmd))){
+                                free(cmd->names[cmd->nbr]);
+                                cmd->names[cmd->nbr-1]=NULL;
+                                cmd->nbr--;
+                        }
+
+	                int r;
+                        if ((r=fork()) == 0) {
+                                v = traitement_cmdExtern(cmd);
+                                free_index(cmd);
+                                exit(v);
+                        }
+                        else { //procesus pere                                                                                                                                                                                                                 
+                                int status = 0;
+                                if(!bg){
+                                        waitpid(r,&status,0);
+                                        int fils_vr = WEXITSTATUS(status);
+                                        v= fils_vr;
+                                }else{
+                                        add_Job(cmd,r);
+					v=0;
+                                }
+                        }
 	}
     free_index(cmd);
-    return v;   
+    exit (v);
 }
 
 // permet d'appeler les commandes internes
@@ -340,18 +340,18 @@ int redirect(char redir,set_word* cmd,int index){
                              if(fd>0){
                                  dup2(fd,0);
 				 exit(recup_redirected(truncSet(cmd,index)));
-                             }
+			     }
                              break;
                     case 'b':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_RDWR);
                              if(fd>0){
                                  dup2(fd,1);
-				 exit(recup_redirected(truncSet(cmd,index-1)));
+				 exit(recup_line(toString(truncSet(cmd,index))));
                              }
                              break;
                     case 'c':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_TRUNC|O_RDWR);
                              if(fd>0){
                                  dup2(fd,1);
-				 exit(recup_redirected(truncSet(cmd,index-1)));
+				 exit(recup_redirected(truncSet(cmd,index)));
                              }
                              break;
                     case 'd':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_APPEND|O_RDWR);
@@ -379,7 +379,7 @@ int redirect(char redir,set_word* cmd,int index){
                              }
                              break;
       }
-    default: wait(&status);kill(p,SIGTERM);break;
+    default: wait(&status); break;
     }
-    return 0;
+    return status;
 }
