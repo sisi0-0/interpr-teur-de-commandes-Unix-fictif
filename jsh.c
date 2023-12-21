@@ -377,7 +377,7 @@ int redirect(char redir, set_word* cmd, int index) {
 		case 'e':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_RDWR, 0644);
 			if (fd > 0) {
 				dup2(fd, 2);
-				}
+			}
 			else {
 				perror(cmd->names[index+1]);
 				return 1;
@@ -399,7 +399,7 @@ int redirect(char redir, set_word* cmd, int index) {
 			else {
 				perror(cmd->names[index+1]);
 				return 1;
-			}
+				}
 			break;
 		default: break;
 	}
