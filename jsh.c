@@ -195,7 +195,6 @@ int recup_redirected(set_word* cmd){
                 v= fils_vr;
             }else{
                 create_job(r,toString(cmd));
-                affiche_job(sizetab-1,Running,toString(cmd));
                 v=0;
             }
         }
