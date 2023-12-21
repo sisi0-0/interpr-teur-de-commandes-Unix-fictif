@@ -348,13 +348,13 @@ int redirect(char redir,set_word* cmd,int index){
 				 exit(recup_redirected(truncSet(cmd,index-1)));
                              }
                              break;
-                    case 'c':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_TRUNC);
+                    case 'c':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_TRUNC|O_RDWR);
                              if(fd>0){
                                  dup2(fd,1);
 				 exit(recup_redirected(truncSet(cmd,index-1)));
                              }
                              break;
-                    case 'd':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_APPEND);
+                    case 'd':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_APPEND|O_RDWR);
                              if(fd>0){
                                  dup2(fd,1);
                                  exit(recup_redirected(truncSet(cmd,index-1)));
@@ -366,13 +366,13 @@ int redirect(char redir,set_word* cmd,int index){
                                  exit(recup_redirected(truncSet(cmd,index-1)));
                              }
                              break;
-                    case 'f':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_TRUNC);
+                    case 'f':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_TRUNC|O_RDWR);
                              if(fd>0){
                                  dup2(fd,2);
                                  exit(recup_redirected(truncSet(cmd,index-1)));
                              }
                              break;
-                    case 'g':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_APPEND);
+                    case 'g':fd=open(cmd->names[index+1],O_CREAT|O_EXCL|O_APPEND|O_RDWR);
                              if(fd>0){
                                  dup2(fd,2);
                                  exit(recup_redirected(truncSet(cmd,index-1)));
