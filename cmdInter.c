@@ -185,7 +185,7 @@ int estUnNombre(char *s){
 }*/
 
 int myexit(int r,int *stop){
-	if(globalJobs==NULL ||   globalJobs->nbJobs==globalJobs->nbJobsDone){
+	if(globalJobs==NULL ||   globalJobs->premier==NULL){
 		*(stop)=1;
 		return r;
 	}else{

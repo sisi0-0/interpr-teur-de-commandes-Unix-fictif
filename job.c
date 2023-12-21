@@ -266,10 +266,10 @@ void affiche_Jobs(){
 	job *tmp = globalJobs->premier;
 	while(tmp!=NULL){
 		job*suiv=tmp->suiv;
-		if(tmp->etat==DONE || tmp->etat==KILLED){
-			//printf("J'affiche une fois \n");
+		if(tmp->etatchange){
+			//printf("je suis la %p\n",tmp);
 			affiche(tmp);
-			freeJobs(tmp->nb);
+			
 		}
 		tmp=suiv;
 	}
@@ -281,20 +281,22 @@ void recupEtat(){
 		return ;
 	}
     job *tmp = globalJobs->premier;
-	globalJobs->nbJobsDone=0;
     while (tmp!=NULL){
 		job*suiv=tmp->suiv;
         if(waitpid(tmp->groupepid,&status,WNOHANG)!=0){
 			if (WIFEXITED(status)){
 				tmp->etat=DONE;
-				globalJobs->nbJobsDone++;
+				tmp->etatchange=1;
     		}
-            else if (WIFSTOPPED(status)) tmp->etat=STOPPED;
+            else if (WIFSTOPPED(status)) {
+				tmp->etat=STOPPED;
+				tmp->etatchange=1;
+			}
     		else if (WIFSIGNALED(status)){
 				switch (WTERMSIG(status)){
 					case SIGTERM : 
 					case SIGKILL: tmp->etat=KILLED;
-					globalJobs->nbJobsDone++;
+					tmp->etatchange=1;
 					break;
 					default: ;
 				}
@@ -314,6 +316,8 @@ void recupEtat(){
 
 int affiche(job * tmp){
     char res[PATH_MAX];
+	tmp->etatchange=0;
+	
     
     sprintf(res,"\001");
     char couleur[20];
@@ -335,8 +339,8 @@ int affiche(job * tmp){
 	//printf("%s\n",str);
     strcat(res, str);
     strcat(res,"\002");
-    printf("%s \n", res);
-    
+	dprintf(STDERR_FILENO,"%s \n",res);
+    libererJobsFinished(tmp);
     return 0;
 }
 
@@ -423,7 +427,7 @@ int mykill(int jp, int sig){
         tmp->etat = STOPPED;
     }       
     vr = kill(tmp->groupepid, sig);
-    puts("fin kill");
+    //puts("fin kill");
 	recupEtat();
     return vr;
 }

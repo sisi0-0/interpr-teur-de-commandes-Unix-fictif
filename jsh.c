@@ -43,23 +43,27 @@ int main(void) {
 
 	
 	do {
-		rl_outstream = stderr;
-		char* s = prompt(0, NULL);	
-		char* line = readline(s);
-		free(s);
-		add_history(line);
-		if (line != NULL) {
-			if (strlen(line) > 0) {
-				recupEtat();
-				vr=recup_line(line);
-				//printf("\n");	
+
+			rl_outstream = stderr;
+			//printf("je suis avant recuEtat\n");
+			recupEtat();
+			//printf("je suis avant afficheJobs\n");
+			affiche_Jobs();
+			char* s = prompt(0, NULL);	
+			char* line = readline(s);
+			free(s);
+			add_history(line);
+			if (line != NULL) {
+				if (strlen(line) > 0) {
+					vr=recup_line(line);
+					//printf("retourner du recupline\n");
+				}
 			}
-		}
-		else {
-			myexit(0,&stop);
-		}
-		free(line);
-		affiche_Jobs();
+			else {
+				myexit(0,&stop);
+			}
+			free(line);
+		
 		} while (!stop);
 		
 		free(repCourant);
