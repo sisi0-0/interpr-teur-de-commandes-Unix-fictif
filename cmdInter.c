@@ -185,8 +185,6 @@ int estUnNombre(char *s){
 }*/
 
 int myexit(int r,int *stop){
-	/*un_tour_au_jobtab();*/
-	recupEtat();
 	if(globalJobs==NULL ||   globalJobs->nbJobs==globalJobs->nbJobsDone){
 		*(stop)=1;
 		return r;

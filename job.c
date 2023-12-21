@@ -137,6 +137,7 @@ void add_Job( set_word *cmd, pid_t p){
 			globalJobs->dernier=j;
 
 		}else{
+			j->nb=globalJobs->dernier->nb+1;
 			globalJobs->dernier->suiv = j;
         	globalJobs->dernier = j;
 
@@ -265,7 +266,8 @@ void affiche_Jobs(){
 	job *tmp = globalJobs->premier;
 	while(tmp!=NULL){
 		job*suiv=tmp->suiv;
-		if(tmp->etat==DONE){
+		if(tmp->etat==DONE || tmp->etat==KILLED){
+			//printf("J'affiche une fois \n");
 			affiche(tmp);
 			freeJobs(tmp->nb);
 		}
@@ -290,7 +292,10 @@ void recupEtat(){
             else if (WIFSTOPPED(status)) tmp->etat=STOPPED;
     		else if (WIFSIGNALED(status)){
 				switch (WTERMSIG(status)){
-					case SIGTERM : case SIGKILL: tmp->etat=KILLED;break;
+					case SIGTERM : 
+					case SIGKILL: tmp->etat=KILLED;
+					globalJobs->nbJobsDone++;
+					break;
 					default: ;
 				}
     		}
@@ -337,7 +342,7 @@ int affiche(job * tmp){
 
 int myjobs(int j, char *op){ 
     int vr=0;
-    if(globalJobs->premier==NULL){
+    if(globalJobs==NULL || globalJobs->premier==NULL){
         return 0;
     }
     if(globalJobs->dernier->nb< j){
@@ -356,10 +361,13 @@ int myjobs(int j, char *op){
         }
         if(j==tmp->nb){
             vr=affiche(tmp);
+			libererJobsFinished(tmp);
+
         }
     } else {
         while (tmp!=NULL && vr!=1){
             vr=affiche(tmp);
+			libererJobsFinished(tmp);
             tmp = tmp->suiv;
         }       
     }
@@ -370,7 +378,7 @@ int myjobs(int j, char *op){
 job * rechercheJob(int jp){
     job *tmp = globalJobs->premier;
     if(tmp==NULL){
-        puts("Probleme d'allocation dans majJob : globalJobs->premier->suiv ==NULL");
+        //puts("Probleme d'allocation dans majJob : globalJobs->premier->suiv ==NULL");
         return NULL;
     }
     if(estPid(jp)){
@@ -393,6 +401,11 @@ job * rechercheJob(int jp){
     }           
     return NULL;
 }
+void libererJobsFinished(job *t){
+	if(t->etat==DONE || t->etat==KILLED){
+		freeJobs(t->nb);
+	}
+}
 
 int mykill(int jp, int sig){
     int vr=0;
@@ -409,8 +422,9 @@ int mykill(int jp, int sig){
     if(sig == SIGTSTP){
         tmp->etat = STOPPED;
     }       
-    vr = kill((pid_t) jp, SIGTERM);
+    vr = kill(tmp->groupepid, sig);
     puts("fin kill");
+	recupEtat();
     return vr;
 }
 
@@ -429,6 +443,7 @@ void miseAjourJob(){
     }
     
 }
+
 
 void changementEtatJob(){
     

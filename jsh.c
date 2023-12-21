@@ -50,6 +50,7 @@ int main(void) {
 		add_history(line);
 		if (line != NULL) {
 			if (strlen(line) > 0) {
+				recupEtat();
 				vr=recup_line(line);
 				//printf("\n");	
 			}
@@ -58,7 +59,6 @@ int main(void) {
 			myexit(0,&stop);
 		}
 		free(line);
-		recupEtat();
 		affiche_Jobs();
 		} while (!stop);
 		
@@ -177,7 +177,6 @@ int traitement_cmdInter(char **arg, int nb){
 		if(nb == 2){
 			return myjobs(*arg[1]+1, NULL);
 		}
-		//printf("jobs sans options\n");
 		return myjobs(0, NULL);
 	} else if(strcmp(arg[0],"kill")==0){
 		switch (nb){
