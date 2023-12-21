@@ -48,7 +48,6 @@ extern void recupEtat(void); // sert
 extern listArbPid *initListArbPid(pid_t p);
 extern void freeList(listArbPid *list);
 extern void add_Job( set_word *cmd, pid_t p);
-extern void initGlobalJob(void);
 extern void freeGlobaljobs(void);
 extern int affiche(job * tmp,int fd); // méthode auxilière pour afficher les jobs
 extern void affiche_Jobs(void);

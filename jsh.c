@@ -9,7 +9,6 @@ char* prompt(int, char**);
 int recup_line(char*);
 int recupchiffre(char* str);
 int recup_redirected(set_word* cmd);
-char* chaine(set_word* cmd);
 int traitement_cmdInter(char** arg, int nb);
 int traitement_cmdExtern(set_word* cmd);
 int est_commnde_fg(set_word* cmd);
@@ -75,16 +74,14 @@ int main(void) {
 		free(s);
 		add_history(line);
 		if (line != NULL) {
-			//printf("je suis apres line \n");
 			if (strlen(line) > 0) {
-				vr = recup_line(line);
-				//printf("retourner du recupline stop %d \n ",stop);
-				}
+				vr=recup_line(line);
+				//printf("retourner du recupline\n");
 			}
+		}
 		else {
-			//printf("je suis dans le cas ou line est null \n");
-			myexit(0, &stop);
-			}
+			myexit(0,&stop);
+		}
 		free(line);
 		} while (!stop);
 		
@@ -95,9 +92,9 @@ int main(void) {
 		}
 		
 
-		return vr;
+	return vr;
 
-	}
+}
 
 // l'affichage des lignes de commande et de leur execution
 
@@ -280,22 +277,9 @@ int recupchiffre(char* str) {
 		}
 	digits[j] = '\0';
 
-	return atoi(digits);
-
-	}
-char* chaine(set_word* cmd) {
-	int total_length = 0;
-	for (int i = 0; i < cmd->nbr; i++) {
-		total_length += strlen(cmd->names[i]);
-		}
-	char* result = (char*)malloc(total_length + 1);
-	result[0] = '\0';
-	for (int i = 0; i < cmd->nbr; i++) {
-		strcat(result, cmd->names[i]);
-		strcat(result, " ");
-		}
-	return result;
-	}
+    return atoi(digits);
+    
+}
 
 int pos_caractere_special(set_word* cmd, int pos) {
 	for (size_t i = pos;i < (cmd->nbr) - 1;i++) {
@@ -438,7 +422,7 @@ int redirectSortieEntree(char redir, set_word* cmd, int index) {
 		case 'e':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_RDWR, 0666);
 			if (fd > 0) {
 				dup2(fd, 2);
-				}
+			}
 			else {
 				perror(cmd->names[index + 1]);
 				return 1;
@@ -460,7 +444,7 @@ int redirectSortieEntree(char redir, set_word* cmd, int index) {
 			else {
 				perror(cmd->names[index + 1]);
 				return 1;
-				}
+			}
 			break;
 		default: break;
 		}
