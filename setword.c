@@ -119,6 +119,9 @@ size_t len_path(set_word *p){
 set_word *truncSet(set_word *src,size_t nb){
 
   //creer le nouveau set_word qui contient nb premiers element de src.
+  if(nb==0){
+	return NULL;
+  }
   set_word *newS=malloc(sizeof(set_word));
   assert(newS!=NULL);
   newS->nbr=nb;

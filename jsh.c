@@ -15,7 +15,8 @@ int traitement_cmdExtern(set_word* cmd);
 int est_commnde_fg(set_word* cmd);
 int isRedirected(set_word* cmd);
 int redirect(char redir, set_word* cmd, int index);
-int pos_caractère_special(set_word* cmd);
+int pos_caractere_special(set_word* cmd, int pos);
+char redirection_char(set_word* cmd, int pos);
 
 static int stop = 0;
 static int vr = 0;
@@ -62,12 +63,12 @@ int main(void) {
 			if (strlen(line) > 0) {
 				vr = recup_line(line);
 				//printf("retourner du recupline stop %d \n ",stop);
+				}
 			}
-		}
 		else {
 			//printf("je suis dans le cas ou line est null \n");
 			myexit(0, &stop);
-		}
+			}
 		free(line);
 		} while (!stop);
 
@@ -129,8 +130,11 @@ int est_commnde_fg(set_word* cmd) {
 // et de traiter les différente commande
 int recup_line(char* line) {
 	int v;
+	if (strlen(line) == 0) {
+		return 0;
+		}
 	set_word* cmd = cons_index(line);
-	v = pos_caractère_special(cmd);
+	v = pos_caractere_special(cmd, 0);
 	if (v == (cmd->nbr)) {
 		//printf("je suis apres la devant la commande interne\n");
 		if (estCommandeInter(cmd->names[0])) {
@@ -165,48 +169,13 @@ int recup_line(char* line) {
 			}
 		}
 	else {
-		v = isRedirected(cmd);
-	}
+		char redir = redirection_char(cmd, v);
+		v = redirect(redir, cmd, v);
+		}
 	free_index(cmd);
 	return v;
 
-}
-/*
-int recup_redirected(set_word* cmd){
-	int v;
-	if (estCommandeInter(cmd->names[0])) {
-		v= traitement_cmdInter(cmd->names, cmd->nbr);
 	}
-	else {
-		int bg=0;
-		if((bg=est_commnde_fg(cmd))){
-			free(cmd->names[cmd->nbr]);
-			cmd->names[cmd->nbr-1]=NULL;
-			cmd->nbr--;
-		}
-		//creer un processus fils si c'est une commande externe
-		int r;
-		if ((r=fork()) == 0) {
-			v = traitement_cmdExtern(cmd);
-			free_index(cmd);
-			exit(v);
-		}
-		else { //procesus pere
-			int status = 0;
-			if(!bg){
-				waitpid(r,&status,0);
-				int fils_vr = WEXITSTATUS(status);
-				v= fils_vr;
-			}else{
-				add_Job(cmd,r);
-				v=0;
-			}
-		}
-	}
-	free_index(cmd);
-	return v;
-}
-*/
 
 // permet d'appeler les commandes internes
 
@@ -254,7 +223,7 @@ int traitement_cmdInter(char** arg, int nb) {
 		}
 	else return 1;
 	return 0;
-}
+	}
 //sert au traitement des fonction externe
 int traitement_cmdExtern(set_word* cmd) {
 	execvp(cmd->names[0], cmd->names);
@@ -291,8 +260,8 @@ char* chaine(set_word* cmd) {
 	return result;
 	}
 
-int pos_caractère_special(set_word* cmd) {
-	for (size_t i = 0;i < (cmd->nbr) - 1;i++) {
+int pos_caractere_special(set_word* cmd, int pos) {
+	for (size_t i = pos;i < (cmd->nbr) - 1;i++) {
 		if (strcmp(cmd->names[i], ">") == 0 ||
 			strcmp(cmd->names[i], "<") == 0 ||
 			strcmp(cmd->names[i], ">|") == 0 ||
@@ -312,6 +281,38 @@ int pos_caractère_special(set_word* cmd) {
 	return cmd->nbr;
 	}
 
+char redirection_char(set_word* cmd, int pos) {
+	if (pos < (cmd->nbr - 1)) {
+		if (!strcmp("<", cmd->names[pos])) {
+			return  'a';
+			}
+		if (!strcmp(">", cmd->names[pos])) {
+			return  'b';
+			}
+		if (!strcmp(">|", cmd->names[pos])) {
+			return  'c';
+			}
+		if (!strcmp(">>", cmd->names[pos])) {
+			return  'd';
+
+			}
+		if (!strcmp("2>", cmd->names[pos])) {
+			return  'e';
+			}
+		if (!strcmp("2>|", cmd->names[pos])) {
+			return 'f';
+			}
+		if (!strcmp("2>>", cmd->names[pos])) {
+			return 'g';
+			}
+
+
+		}
+	return '0';
+
+	}
+
+/*
 int isRedirected(set_word* cmd) {
 	char redir = '\0';
 	int i;
@@ -351,97 +352,142 @@ int isRedirected(set_word* cmd) {
 	}
 	return 1;
 }
+*/
 
-int redirect(char redir, set_word* cmd, int index) {
-	int fd = 0;
-	int fdint=dup(STDIN_FILENO);
-	int fdout=dup(STDOUT_FILENO);
-	int fderr=dup(STDERR_FILENO);
+int redirectSortieEntree(char redir, set_word* cmd, int index) {
+	int fd;
 	switch (redir) {
 		case 'a':fd = open(cmd->names[index + 1], O_RDONLY);
 			if (fd > 0) {
 				dup2(fd, 0);
 				}
 			else {
-				perror("open");
+				perror(cmd->names[index + 1]);
 				return 1;
 				}
 
 			break;
-		case 'b':fd = open(cmd->names[index + 1], O_CREAT |O_EXCL| O_RDWR, 0644);
+		case 'b':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_RDWR, 0644);
 			//printf("je suis la numero de fd %d\n",fd);
 			if (fd > 0) {
 				dup2(fd, 1);
 				//printf("je suis la 379\n");
 				}
 			else {
-				perror(cmd->names[index+1]);
+				perror(cmd->names[index + 1]);
 				return 1;
-			}
+				}
 			break;
-		case 'c':fd = open(cmd->names[index + 1], O_CREAT | O_TRUNC|O_WRONLY, 0644);
+		case 'c':fd = open(cmd->names[index + 1], O_CREAT | O_TRUNC | O_WRONLY, 0644);
 			if (fd > 0) {
 				dup2(fd, 1);
 				}
 			else {
-				perror(cmd->names[index+1]);
+				perror(cmd->names[index + 1]);
 				return 1;
-			}
+				}
 			break;
 		case 'd':
-			fd = open(cmd->names[index + 1], O_CREAT | O_APPEND|O_WRONLY, 0644);
+			fd = open(cmd->names[index + 1], O_CREAT | O_APPEND | O_WRONLY, 0644);
 			//printf("je suis >>\n");
 			if (fd > 0) {
 				dup2(fd, 1);
-			}
+				}
 			else {
-				perror(cmd->names[index+1]);
+				perror(cmd->names[index + 1]);
 				return 1;
-			}
+				}
 			break;
 		case 'e':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_RDWR, 0644);
 			if (fd > 0) {
 				dup2(fd, 2);
 				}
 			else {
-				perror(cmd->names[index+1]);
+				perror(cmd->names[index + 1]);
 				return 1;
 				}
 			break;
-		case 'f':fd = open(cmd->names[index + 1], O_CREAT | O_TRUNC|O_WRONLY, 0644);
+		case 'f':fd = open(cmd->names[index + 1], O_CREAT | O_TRUNC | O_WRONLY, 0644);
 			if (fd > 0) {
 				dup2(fd, 2);
 				}
 			else {
-				perror(cmd->names[index+1]);
+				perror(cmd->names[index + 1]);
 				return 1;
 				}
 			break;
-		case 'g':fd = open(cmd->names[index + 1], O_CREAT | O_APPEND|O_WRONLY, 0644);
+		case 'g':fd = open(cmd->names[index + 1], O_CREAT | O_APPEND | O_WRONLY, 0644);
 			if (fd > 0) {
 				dup2(fd, 2);
 				}
 			else {
-				perror(cmd->names[index+1]);
+				perror(cmd->names[index + 1]);
 				return 1;
-			}
+				}
 			break;
 		default: break;
-	}
-	set_word* trunc = truncSet(cmd, index); 
-	char* s = toString(trunc);
-	int v = recup_line(s);
+		}
+	return 0;
+
+}
+
+void deredirection(char redir,int fdint,int fdout,int fderr){
 	switch (redir) {
-		case 'a' : dup2(fdint,0);break;
-		case 'b' : dup2(fdout,1);break;
-		case 'c' : dup2(fdout,1);break;
-		case  'd' :dup2(fdout,1);break;
-		case 'e' : dup2(fderr,2);break;
-		case 'f' :dup2(fderr,2);break;
-		case 'g' :dup2(fderr,2);break;
-		default : break;		
+			case 'a': dup2(fdint, 0);break;
+			case 'b': dup2(fdout, 1);break;
+			case 'c': dup2(fdout, 1);break;
+			case  'd':dup2(fdout, 1);break;
+			case 'e': dup2(fderr, 2);break;
+			case 'f':dup2(fderr, 2);break;
+			case 'g':dup2(fderr, 2);break;
+			default: break;
 	}
-	free_index(trunc);
-	free(s);
+
+}
+
+int redirect(char redir, set_word* cmd, int index) {
+	int fdint = dup(STDIN_FILENO);
+	int fdout = dup(STDOUT_FILENO);
+	int fderr = dup(STDERR_FILENO);
+	int pos = index;
+	int v = 0;
+
+	char redirectab[20];
+	memset(redirectab,0,20);
+	int postab=0;
+	redirectab[0]=redir;
+	while (index != (cmd->nbr - 1)) {
+		//printf("index %d \n", index);
+		v = redirectSortieEntree(redir, cmd, index);
+		if (v != 0) {
+			break;
+		}
+		index++;
+		//printf("index %d \n", index);
+        
+		if (index < (cmd->nbr - 1)) {
+			index = pos_caractere_special(cmd, index);
+			redir = redirection_char(cmd, index);
+			if(redir!='0'){
+				postab++;
+				redirectab[postab]=redir;
+			}
+		}
+
+	}
+	if (v == 0) { // la redirection est reussi
+		set_word* trunc = truncSet(cmd, pos);
+		char* s = toString(trunc);
+
+		v = recup_line(s);
+		
+		free_index(trunc);
+		free(s);
+
+	}
+	for(size_t i=0;redirectab[i]!=0;i++){
+		deredirection(redirectab[i],fdint,fdout,fderr);
+	}
+
 	return v;
 }
