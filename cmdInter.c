@@ -190,7 +190,8 @@ int myexit(int r,int *stop){
 		return r;
 	}else{
 		*(stop)=0;
-		printf("des jobs en cours d'exécution\n");
+		dprintf(STDERR_FILENO,"exit");
+		dprintf(STDERR_FILENO,"There are stopped jobs.");
 		return 1;
 	}
 }
