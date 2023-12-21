@@ -170,35 +170,35 @@ int recup_line(char * line) {
 
 int recup_redirected(set_word* cmd){
     int v;
-    if (estCommandeInter(cmd->names[0])) {
-        v= traitement_cmdInter(cmd->names, cmd->nbr);
-    }
-    else {
-        int bg=0;
-        if((bg=est_commnde_fg(cmd))){
-            free(cmd->names[cmd->nbr-1]);
-            cmd->names[cmd->nbr-2]=NULL;
-            cmd->nbr--;
-        }
-        //creer un processus fils si c'est une commande externe 
-        int r;
-        if ((r=fork()) == 0) {
-            v = traitement_cmdExtern(cmd);
-            free_index(cmd);
-            exit(v);
-        }
-        else { //procesus pere
-            int status = 0;
-            if(!bg){
-                waitpid(r,&status,0);
-                int fils_vr = WEXITSTATUS(status);
-                v= fils_vr;
-            }else{
-                create_job(r,toString(cmd));
-                v=0;
-            }
-        }
-    }
+	if (estCommandeInter(cmd->names[0])) {
+		v= traitement_cmdInter(cmd->names, cmd->nbr);
+	}
+	else {
+		int bg=0;
+		if((bg=est_commnde_fg(cmd))){
+			free(cmd->names[cmd->nbr]);
+			cmd->names[cmd->nbr-1]=NULL;
+			cmd->nbr--;
+		}
+		//creer un processus fils si c'est une commande externe 
+		int r;
+		if ((r=fork()) == 0) {
+			v = traitement_cmdExtern(cmd);
+			free_index(cmd);
+			exit(v);
+		}
+		else { //procesus pere
+			int status = 0;
+			if(!bg){
+				waitpid(r,&status,0);
+				int fils_vr = WEXITSTATUS(status);
+				v= fils_vr;
+			}else{
+				add_Job(cmd,r);
+				v=0;
+			}
+		}
+	}
     free_index(cmd);
     return v;   
 }
