@@ -408,23 +408,23 @@ int redirect(char redir, set_word* cmd, int index) {
 				return 1;
 				}
 			break;
-		case 'f':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_TRUNC|O_WRONLY, 0644);
+		case 'f':fd = open(cmd->names[index + 1], O_CREAT | O_TRUNC|O_WRONLY, 0644);
 			if (fd > 0) {
 				dup2(fd, 2);
 				}
 			else {
-				perror("open");
+				perror(cmd->names[index+1]);
 				return 1;
 				}
 			break;
-		case 'g':fd = open(cmd->names[index + 1], O_CREAT | O_EXCL | O_APPEND|O_WRONLY, 0644);
+		case 'g':fd = open(cmd->names[index + 1], O_CREAT | O_APPEND|O_WRONLY, 0644);
 			if (fd > 0) {
 				dup2(fd, 2);
 				}
 			else {
-				perror("open");
+				perror(cmd->names[index+1]);
 				return 1;
-				}
+			}
 			break;
 		default: break;
 	}
