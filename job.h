@@ -54,5 +54,6 @@ extern void affiche_Jobs(void);
 extern int estPid(int jp);
 extern job * rechercheJob(int jp);
 extern int mykill(int jp, int sig); // kill [-sig] %job ou kill [-sig] pid
-void libererJobsFinished(job *t);
+extern void libererJobsFinished(job *t);
+extern enum etat getEtat(int status);
 #endif

@@ -51,13 +51,16 @@ int name_len( char *path){
 }
 
 
-// permet d'extraire un nom d'une chaine de caractère 
+// permet d'extraire un mot d'une chaine de caractère 
 
 
 char *extract_name(char *w,int *pl){
   *pl = name_len(w);
- 
+  if(name_len(w)==0){
+	return NULL;
+  }
   char *ext = malloc(*pl + 1);
+  //printf("extract 63 alloué une adresse %p\n",ext);
   memmove(ext, w, *pl);
   ext[*pl] = '\0';
   return ext;
@@ -67,7 +70,9 @@ char *extract_name(char *w,int *pl){
 
 
 void free_index(set_word *pi){
-  for (int i =0;i<pi->nbr+1;i++){
+	//printf("entreer dans free_index\n");
+  for (int i =0;i< (pi->nbr+1);i++){
+	//printf("liberer free_index %p\n",pi->names[i]);
     free(pi->names[i]);
   }
   free(pi->names);

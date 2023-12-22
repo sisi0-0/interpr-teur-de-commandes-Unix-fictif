@@ -31,24 +31,8 @@ int appliquerActionsurSignaux(struct sigaction* s, int* signal, int size) {
 		}
 	return 0;
 
-	}
-enum etat getEtat(int status) {
-
-	if (WIFEXITED(status)) {
-		return DONE;
-		}
-	else if (WIFSTOPPED(status)) {
-		return STOPPED;
-		}
-	else if (WIFSIGNALED(status)) {
-		switch (WTERMSIG(status)) {
-			case SIGTERM:
-			case SIGKILL: return KILLED;
-
-			}
-	}
-	return 0;
 }
+
 
 
 
@@ -136,7 +120,8 @@ char* prompt(int jobs, char** cmd) {
 
 int est_commnde_fg(set_word* cmd) {
 	//printf("le nbr de cmd %d\n",cmd->nbr);
-	if (strcmp(cmd->names[cmd->nbr - 1], "&") == 0) {
+	//printf("le zone à lire %s ",cmd->names[cmd->nbr-1]);
+	if (strcmp(cmd->names[cmd->nbr-1], "&") == 0) {
 		return 1;
 		}
 	return 0;
@@ -156,14 +141,14 @@ int recup_line(char* line) {
 		//printf("je suis apres la devant la commande interne\n");
 		if (estCommandeInter(cmd->names[0])) {
 			v = traitement_cmdInter(cmd->names, cmd->nbr);
-			}
+		}
 		else {
 			int bg = 0;
 			if ((bg = est_commnde_fg(cmd))) {
-				free(cmd->names[cmd->nbr]);
-				cmd->names[cmd->nbr - 1] = NULL;
+				free(cmd->names[cmd->nbr-1]);
+				cmd->names[cmd->nbr-1] = NULL;
 				cmd->nbr--;
-				}
+			}
 			//creer un processus fils si c'est une commande externe 
 			int r;
 
@@ -174,9 +159,11 @@ int recup_line(char* line) {
 				sa.sa_handler = SIG_DFL;
 				appliquerActionsurSignaux(&sa, signalIgnored, 6);
 				v = traitement_cmdExtern(cmd);
+				//printf("je suis dans un processus fils\n");
+				//printf("liberer %p\n",cmd);
 				free_index(cmd);
 				exit(v);
-				}
+			}
 			else { //procesus pere
 				//sleep(3);
 				int status = 0;
@@ -203,15 +190,18 @@ int recup_line(char* line) {
 			}
 		}
 	else {
-		char redir = redirection_char(cmd, v);
+	   char redir = redirection_char(cmd, v);
 		v = redirect(redir, cmd, v);
-		}
-	free_index(cmd);
-	return v;
-
 	}
 
+	free_index(cmd);	
+	return v;
+
+}
+
 // permet d'appeler les commandes internes
+
+
 
 int traitement_cmdInter(char** arg, int nb) {
 
@@ -232,9 +222,10 @@ int traitement_cmdInter(char** arg, int nb) {
 
 		}
 	else if (strcmp(arg[0], "jobs") == 0) {
+		recupEtat();
 		if (nb == 2) {
 			return myjobs(*arg[1] + 1, NULL);
-			}
+		}
 		return myjobs(0, NULL);
 		}
 	else if (strcmp(arg[0], "kill") == 0) {

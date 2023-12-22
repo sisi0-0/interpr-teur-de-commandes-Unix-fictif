@@ -114,7 +114,6 @@ void add_Job( set_word *cmd, pid_t p){
 			globalJobs->dernier=j;
 
 		}else{
-			j->nb=globalJobs->premier->nb+1;
 			j->suiv=globalJobs->premier;
 			globalJobs->premier=j;
 		}
@@ -148,19 +147,6 @@ void freeJobs(int n){ // segemtation fault
 	freeList(tmp->listpid);
 	free(tmp);	
 }
-/*
-Globaljob * createListJobs(){
-    
-    Globaljob * list = malloc(sizeof(Globaljob));
-    if(globalJobs == NULL){
-        perror("init global job");
-        exit(1);
-    }
-    list->nbJobs=0;
-    globalJobs->premier = NULL;
-    globalJobs->dernier = NULL;
-}
-*/
 
 void freeGlobaljobs(){
     job *tmp = globalJobs->premier;
@@ -240,7 +226,7 @@ int affiche(job * tmp,int fd){
     char buf[20];
     sprintf(buf, "%d", tmp->groupepid);
     strcat(res, buf);
-    strcat(res,"\t");
+    strcat(res,"\t\t");
     strcat(res, etat[tmp->etat]);
     strcat(res,"\t");
     char str[PATH_MAX];
@@ -258,14 +244,40 @@ int affiche(job * tmp,int fd){
     return 0;
 }
 
+enum etat getEtat(int status) {
 
+	if (WIFEXITED(status)) {
+		return DONE;
+		}
+	else if (WIFSTOPPED(status)) {
+		return STOPPED;
+		}
+	else if (WIFSIGNALED(status)) {
+		switch (WTERMSIG(status)) {
+			case SIGTERM:
+			case SIGKILL: return KILLED;
+
+			}
+	}
+	return 0;
+}
+
+int majJob(job *j){
+	int status=0;
+	if(waitpid(j->groupepid,&status,WUNTRACED|WNOHANG|WCONTINUED)>0){
+		j->etat=getEtat(status);
+		j->etatchange=1;
+	}
+	return 0;
+}
 int myjobs(int j, char *op){ 
     int vr=0;
+	
     if(globalJobs==NULL || globalJobs->premier==NULL){
         return 0;
     }
 
-    if(globalJobs->dernier->nb< j){
+    if(globalJobs->premier->nb< j){
         puts("ce numéro de jobs n'exite pas");
         return 1;
     }
@@ -275,22 +287,29 @@ int myjobs(int j, char *op){
         perror("myjobs");
         return 1;
     }
+	//printf("je suis davant j et la valeur de j est %d\n",j);
     if (j!=0){
+
         while (tmp!=NULL && j != tmp->nb){
             tmp =tmp->suiv;
         }
         if(j==tmp->nb){
             vr=affiche(tmp,STDOUT_FILENO);
-			libererJobsFinished(tmp);
 
         }
-    } else {
-        while (tmp!=NULL && vr!=1){
-            vr=affiche(tmp,STDOUT_FILENO);
-			libererJobsFinished(tmp);
-            tmp = tmp->suiv;
-        }       
-    }
+    }else{
+		//printf("global last number %d\n",globalJobs->dernier->nb);
+		while (tmp!=NULL && globalJobs->dernier->nb!=tmp->nb){
+			vr=affiche(tmp,STDOUT_FILENO);
+            tmp =tmp->suiv;
+        }
+		if(tmp!=NULL){
+			vr=affiche(tmp,STDOUT_FILENO);
+		}
+		
+            
+
+	}
     return vr;
 }
 
@@ -322,8 +341,12 @@ job * rechercheJob(int jp){
     return NULL;
 }
 void libererJobsFinished(job *t){
+	if(t==NULL){
+		return ;
+	}
 	if(t->etat==DONE || t->etat==KILLED){
 		freeJobs(t->nb);
+		
 	}
 }
 
