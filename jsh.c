@@ -255,7 +255,7 @@ int traitement_cmdExtern(set_word* cmd) {
 	perror(cmd->names[0]);
 	return 1;
 
-	}
+}
 
 int recupchiffre(char* str) {
 	char digits[strlen(str)];
@@ -324,47 +324,6 @@ char redirection_char(set_word* cmd, int pos) {
 
 	}
 
-/*
-int isRedirected(set_word* cmd) {
-	char redir = '\0';
-	int i;
-	for (i = 0;i < (cmd->nbr) - 1;++i) {
-		if (!strcmp("<", cmd->names[i])) {
-			redir = 'a';
-			break;
-			}
-		if (!strcmp(">", cmd->names[i])) {
-			redir = 'b';
-			break;
-			}
-		if (!strcmp(">|", cmd->names[i])) {
-			redir = 'c';
-			break;
-			}
-		if (!strcmp(">>", cmd->names[i])) {
-			redir = 'd';
-			break;
-			}
-		if (!strcmp("2>", cmd->names[i])) {
-			redir = 'e';
-			break;
-			}
-		if (!strcmp("2>|", cmd->names[i])) {
-			redir = 'f';
-			break;
-			}
-		if (!strcmp("2>>", cmd->names[i])) {
-			redir = 'g';
-			break;
-			}
-
-		}
-	if (redir != '\0') {
-		return redirect(redir,cmd,i);
-	}
-	return 1;
-}
-*/
 
 int redirectSortieEntree(char redir, set_word* cmd, int index) {
 	int fd;
