@@ -219,14 +219,21 @@ int affiche(job * tmp,int fd){
 	tmp->etatchange=0;
 	
     
-    sprintf(res,"\001");
+    
     char couleur[20];
-    sprintf(couleur,"\033[33m[%d]\033[00m\t", tmp->nb );
+	if(fd==STDOUT_FILENO){
+		sprintf(res,"");
+		sprintf(couleur,"[%d]\t",tmp->nb);
+	}else{
+		sprintf(res,"\001");
+		sprintf(couleur,"\033[33m[%d]\033[00m\t", tmp->nb );
+	}
+    
     strcat(res,couleur);
     char buf[20];
     sprintf(buf, "%d", tmp->groupepid);
     strcat(res, buf);
-    strcat(res,"\t\t");
+    strcat(res,"\t");
     strcat(res, etat[tmp->etat]);
     strcat(res,"\t");
     char str[PATH_MAX];
@@ -238,7 +245,9 @@ int affiche(job * tmp,int fd){
     }
 	//printf("%s\n",str);
     strcat(res, str);
-    strcat(res,"\002");
+	if(fd!=STDOUT_FILENO){
+		strcat(res,"\002");
+	}
 	dprintf(fd,"%s\n",res);
     return 0;
 }
