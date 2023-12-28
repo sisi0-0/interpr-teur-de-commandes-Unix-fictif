@@ -288,11 +288,6 @@ int myjobs(int j, char *op){
         return 1;
     }
     job *tmp = globalJobs->premier;
-    char res[30];
-    if(res ==NULL){
-        perror("myjobs");
-        return 1;
-    }
     if (j!=0){
         while (tmp!=NULL && j != tmp->nb){
             tmp =tmp->suiv;
