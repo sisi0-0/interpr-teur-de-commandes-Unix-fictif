@@ -256,7 +256,7 @@ enum etat getEtat(int status) {
 
 	if (WIFEXITED(status)) {
 		return DONE;
-		}
+	}
 	else if (WIFSTOPPED(status)) {
 		return STOPPED;
 		}
@@ -402,7 +402,3 @@ void miseAjourJob(){
 }
 
 
-void changementEtatJob(){
-    
-
-}
