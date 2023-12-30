@@ -9,9 +9,6 @@ int nbr_names(const char *path){
   int len=0;
   for(size_t i=0;path[i]!='\0';i++){
     if(path[i]!=' '){
-		if(i==0){
-			continue;
-		}
       len++;
     }else{
       if(len>0){
@@ -23,6 +20,7 @@ int nbr_names(const char *path){
   if(len>0){
     return nbr+1;
   }
+  //printf("nbr : %d\n",nbr);
   return nbr;
   
 }
@@ -98,6 +96,7 @@ set_word *cons_index(const char *s){
   set_word *pi=malloc(sizeof(set_word));
   
   pi->nbr=nbr_names(s);
+  //printf("pi->nbr : %d\n",pi->nbr);
   pi->names=malloc(((pi->nbr)+1)*sizeof(char *));
   
   int l=0;

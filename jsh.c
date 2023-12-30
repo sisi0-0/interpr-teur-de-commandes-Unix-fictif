@@ -18,7 +18,7 @@ int redirect(char* redir, int* pos, set_word* cmd, int index);
 int pos_caractere_special(set_word* cmd, int pos);
 char redirection_char(set_word* cmd, int pos);
 int countPipe(set_word* cmd);
-int traitement_commande(set_word* cmd, int fdout, int fdin);
+int traitement_commande(set_word* cmd);
 
 
 
@@ -121,9 +121,9 @@ char* prompt(int jobs, char** cmd) {
 
 
 int est_commnde_fg(set_word* cmd) {
-	if (strcmp(cmd->names[cmd->nbr - 1], "&") == 0) {
+	if (cmd->nbr>=2 && strcmp(cmd->names[cmd->nbr - 1], "&") == 0) {
 		return 1;
-		}
+	}
 	return 0;
 }
 
@@ -132,7 +132,7 @@ int est_commnde_fg(set_word* cmd) {
 // fonction traite une commande y compris les redirections
 // return 0 si reussi
 //  0 sinon
-int traitement_commande(set_word* cmd, int fdout, int fdin) {
+int traitement_commande(set_word* cmd) {
 	int v;
 
 	// test si c'est une commande en arriere-plan
@@ -140,52 +140,71 @@ int traitement_commande(set_word* cmd, int fdout, int fdin) {
 	//print_index(cmd);
 	//printf("\n");
 	if ((bg = est_commnde_fg(cmd))) {
+	
+		//printf("je suis là\n");
 		free(cmd->names[cmd->nbr - 1]);
 		cmd->names[cmd->nbr - 1] = NULL;
 		cmd->nbr--;
 	}
-	
+	//print_index(cmd);
 
 	// on construit un taleau de carctere de redirection
 	// et un tableau de positions des caractère de redirection
 	char redirtab[20];
 	int pos_caractere[20];
 	memset(redirtab, '\0', 20);
+	int fdin=dup(STDIN_FILENO);
+	int fdout=dup(STDOUT_FILENO);
+	int fdeer=dup(STDERR_FILENO);
 	
 	//printf("apres initialisation\n");
 	int i = 0;
-	int tmp = pos_caractere_special(cmd, 0);
+	
+	int tmp = pos_caractere_special(cmd,0);
+	//printf("tmp : %d et le nombre cmd->nbr %d \n",tmp,cmd->nbr);
 	while (tmp < cmd->nbr) {
 		redirtab[i]=redirection_char(cmd,tmp);
 		pos_caractere[i] = tmp;
 		i++;
 		//printf("je suis la\n");
 		tmp = pos_caractere_special(cmd, tmp+1);
+		//printf("%d \n",tmp);
 	}
 
 	// on effectue les redirections (autres que | et <())
 	//si il existe
 	//printf("je suis avant i-1\n");
 	if(i>0){
-		//printf("je suis avant redir\n");
-
+		//printf("je suis avant redir\n")
 		v = redirect(redirtab, pos_caractere, cmd, i);
 		//printf("je suis apre redir\n");
 	}
 	
 
 	// on lance la commande
-
+	//print_index(cmd);
 	if (estCommandeInter(cmd->names[0])) {
-
+		
 		v = traitement_cmdInter(cmd->names, cmd->nbr);
+		
 	}
 	else {
-		printf("je suis dans traitement externe");
+		//printf("je suis dans traitement externe\n");
+		int fils;
+		int pos=pos_caractere_special(cmd,0);
+		//printf("pos :%d\n",pos);
+		set_word *cmdprincipale=truncSet(cmd,pos);
 
-
-		v = traitement_cmdExtern(cmd, bg);
+		v=traitement_cmdExtern(cmdprincipale,bg);
+		
+		
 	}
+	dup2(fdin,STDIN_FILENO);
+	dup2(fdout,STDOUT_FILENO);
+	dup2(fdeer,STDERR_FILENO);
+	close(fdeer);
+	close(fdout);
+	close(fdin);
 
 	return v;
 
@@ -245,13 +264,13 @@ int traitement_cmdInter(char** arg, int nb) {
 
 int code_fils(set_word *cmd,int bg) {
 	int v = 0;
-	//setpgid(0, 0);
+	setpgid(0, 0);
 
-	/*if (isatty(STDIN_FILENO) && !bg) {
+	if (isatty(STDIN_FILENO) && !bg) {
 		if ((tcsetpgrp(STDIN_FILENO, getpid())) < 0) {
 			perror("tcsetpgrp in ");
 		}
-	}*/
+	}
 	//remet à action default pour les signaux ignoré sauf SIGTTOU
 	struct sigaction sa;
 	memset(&sa, 0, sizeof(struct sigaction));
@@ -284,6 +303,7 @@ int traitement_cmdExtern(set_word* cmd, int bg) {
 			if (waitpid(r, &status, WUNTRACED) < 0) {
 				perror("wait");
 				}
+
 				int etat = getEtat(status);
 			if (etat == STOPPED) {
 				add_Job(cmd, r);
@@ -539,7 +559,7 @@ int recup_line(char* line) {
 	//enregistré dans la structure set_word
 	//printf("avant nbrPIpe\n");
 	set_word* cmd = cons_index(line);
-
+	//printf("cncons nbr line %d \n",cmd->nbr);
 	// pos_caractère_special envoie l'indice du caractère si on le trouve
 	//sinon le nombre de mot : cmd->nbr
 	//tmp = pos_caractere_special(cmd, 0);
@@ -547,7 +567,8 @@ int recup_line(char* line) {
 	int nbrpipe = countPipe(cmd);
 	if (nbrpipe <= 0) {
 		//printf("apres\n");
-		v = traitement_commande(cmd, STDOUT_FILENO, STDIN_FILENO);
+		//printf("traitemen commande\n");
+		v = traitement_commande(cmd);
 		//printf("traitemen commande\n");
 
 	}
@@ -600,7 +621,7 @@ int recup_line(char* line) {
 }
 
 int pos_caractere_special(set_word* cmd, int pos) {
-	for (size_t i = pos;i < (cmd->nbr) - 1;i++) {
+	for (size_t i = pos;i < cmd->nbr;i++) {
 		if (strcmp(cmd->names[i], ">") == 0 ||
 			strcmp(cmd->names[i], "<") == 0 ||
 			strcmp(cmd->names[i], ">|") == 0 ||
