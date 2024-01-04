@@ -27,6 +27,22 @@ noeudPid *add_NoeudPid(pid_t p, int nbEnfant){
     return noeud;
 }
 
+void add_process(job*target,pid_t pid,set_word *cmd){
+
+	arboPid* curr=target->listpid->premier;
+
+	while (curr->suiv!=NULL)
+	{
+		curr=curr->suiv;
+	}
+	noeudPid *noeud=add_NoeudPid(pid,0);
+	noeud->cmd=copie_set(cmd);
+	curr->suiv=initArboPid(noeud);
+}
+
+
+
+
 void freeNoeud(noeudPid *no){
     //puts("dans free noeud");
     if(no == NULL) return;
@@ -39,7 +55,12 @@ void freeNoeud(noeudPid *no){
         freeNoeud(no->childrens[i]);
     }*/
     //printf("noeud : %p\n", no);
-    free(no);
+    
+	
+	//printf("avant printf\n");
+	///printf("no->cmd %p\n",no->cmd);
+	free_index(no->cmd);
+	free(no);
     //puts("fin free noeud");
 
 }
@@ -57,7 +78,7 @@ void freeArb(arboPid *arb){
 }
 
 // besoin de la fonctionnamité des pipe
-listArbPid *initListArbPid(pid_t p ){
+listArbPid *initListArbPid(pid_t p,set_word *cmd){
     listArbPid *tmp= malloc(sizeof(listArbPid));
     noeudPid *no = add_NoeudPid(p, 0);
     
@@ -67,6 +88,9 @@ listArbPid *initListArbPid(pid_t p ){
     }
 
     tmp->premier = initArboPid(no);
+	tmp->premier->racine->cmd=copie_set(cmd);
+	//printf("copie dans initList A :%p\n",tmp->premier->racine->cmd);
+
     return tmp;
 }
 
@@ -80,18 +104,20 @@ void freeList(listArbPid *li){
 	free(li);
 }
 
-void add_Job( set_word *cmd, pid_t p){
+void add_Job(set_word *cmdprincipale,set_word * cmd,pid_t p){
     job *j = malloc(sizeof(job));
     if(j==NULL){
         perror("addJob :");
         exit(1);
     }
-	set_word * copie=copie_set(cmd);
+	set_word * copie=copie_set(cmdprincipale);
+	//printf("original dans JOB %p \n",cmdprincipale);
+	//printf("copie dans add jOB %p\n",copie);
 	j->cmd=copie;
     j->suiv=NULL;
     j->etat = RUNNING;
     j->groupepid = p;
-    j->listpid = initListArbPid(p); 
+    j->listpid = initListArbPid(p,cmd); 
 	
 	
     if(globalJobs==NULL){ 
@@ -222,7 +248,7 @@ int affiche(job * tmp,int fd){
     
     char couleur[20];
 	if(fd==STDOUT_FILENO){
-		sprintf(res,"");
+		res[0]='\0';
 		sprintf(couleur,"[%d]\t",tmp->nb);
 	}else{
 		sprintf(res,"\001");

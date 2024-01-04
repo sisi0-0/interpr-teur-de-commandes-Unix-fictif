@@ -163,37 +163,32 @@ int traitement_commande(set_word* cmd,int bg) {
 	// on effectue les redirections (autres que | et <())
 	//si il existe
 	//printf("je suis avant i-1\n");
+	set_word *cmdtrunc;
+	int pos=cmd->nbr;
 	if(i>0){
 		//printf("je suis avant redir\n")
 		v = redirect(redirtab, pos_caractere, cmd, i);
 		//printf("je suis apre redir\n");
+		pos=pos_caractere[0];
+		
+
 		
 	}
+	cmdtrunc=truncSet(cmd,pos);
 	
 
-	// on lance la commande
-	//print_index(cmd);
+	
 	if(!v){
-			if (estCommandeInter(cmd->names[0])) {
-			
-			v = traitement_cmdInter(cmd->names, cmd->nbr);
-			
+		if (estCommandeInter(cmd->names[0])) {
+			v = traitement_cmdInter(cmdtrunc->names, cmdtrunc->nbr);
 		}
 		else {
-			//printf("je suis dans traitement externe\n");
-			int fils;
-			int pos=pos_caractere_special(cmd,0);
-			//printf("pos :%d\n",pos);
-			set_word *cmdprincipale=truncSet(cmd,pos);
-
-			v=traitement_cmdExtern(cmdprincipale,bg);
-			free_index(cmdprincipale);
-			
+			v=traitement_cmdExtern(cmdtrunc,bg);
 			
 		}
 
 	}
-	
+	free_index(cmdtrunc);
 	dup2(fdin,STDIN_FILENO);
 	dup2(fdout,STDOUT_FILENO);
 	dup2(fdeer,STDERR_FILENO);
@@ -202,6 +197,61 @@ int traitement_commande(set_word* cmd,int bg) {
 	close(fdin);
 
 	return v;
+
+}
+
+int redirect_cmdPipe(set_word* cmd,int indexcmd,int indexfin){
+	int v=0;
+	char redirtab[20];
+	int pos_caractere[20];
+	memset(redirtab, '\0', 20);
+	
+	
+	//printf("apres initialisation\n");
+	
+	int i = 0;
+	int tmp = pos_caractere_special(cmd,0);
+	//printf("tmp : %d et le nombre cmd->nbr %d \n",tmp,cmd->nbr);
+
+	while (tmp < cmd->nbr) {
+		redirtab[i]=redirection_char(cmd,tmp);
+		pos_caractere[i] = tmp;
+		if(indexcmd==0){
+			if(redirtab[i]>'a' && redirtab[i]<'e' ){
+				v=1;
+			 	break;
+			}
+			 
+		}else if(indexcmd==indexfin){
+			if(redirtab[i]<'b'){
+				v=1;
+			 	break;
+			}
+		}else{
+			if(redirtab[i]<'e'){
+				v=1;
+				break;
+			}
+		}
+		
+		i++;
+		//printf("je suis la\n");
+		tmp = pos_caractere_special(cmd, tmp+1);
+		//printf("%d \n",tmp);
+	}
+
+
+
+	if(!v){
+		if(i>0){
+			v = redirect(redirtab, pos_caractere, cmd, i);
+		}
+	}
+
+
+	return v;
+	
+
 
 }
 
@@ -258,10 +308,11 @@ int traitement_cmdInter(char** arg, int nb) {
 	}
 
 int code_fils(set_word *cmd,int bg,int pgid) {
-	int v = 0;
+	
 	setpgid(0, pgid);
 
 	if (isatty(STDIN_FILENO) && !bg) {
+		//printf("je suis dans le premier plan");
 		if ((tcsetpgrp(STDIN_FILENO, getpid())) < 0) {
 			perror("tcsetpgrp in ");
 		}
@@ -271,52 +322,74 @@ int code_fils(set_word *cmd,int bg,int pgid) {
 	memset(&sa, 0, sizeof(struct sigaction));
 	sa.sa_handler = SIG_DFL;
 	appliquerActionsurSignaux(&sa, signalIgnored, 6);
-	sa.sa_handler = SIG_IGN;
-	sigaction(SIGTTOU, &sa, NULL);
+	if(!bg){
+		sa.sa_handler = SIG_IGN;
+		sigaction(SIGTTOU, &sa, NULL);
+	}
+	
 
 	// lancer la commande
 	execvp(cmd->names[0], cmd->names);
 	perror(cmd->names[0]);
-	free_index(cmd);
-	v = 1;
-	return v;
+	
+	return 1;
 }
-int code_parent(int fpid,int pgid,int cmd,int bg){
-	int status = 0;
+int code_parent(int pid,int pgid,set_word * cmd,int bg,int cmdindex,set_word *maincmd){
 	int v=0;
+	int status = 0;
 		if (!bg) {
-			if (waitpid(fpid, &status, WUNTRACED) < 0) {
+			if (waitpid(pid, &status, WUNTRACED) < 0) {
 				perror("wait");
 			}
-
-				int etat = getEtat(status);
+			
+			
+			int etat = getEtat(status);
 			if (etat == STOPPED) {
-				add_Job(cmd, fpid);
-				globalJobs->premier->etat = etat;
-				globalJobs->premier->etatchange = 1;
-				dprintf(STDERR_FILENO, "\n");
-			}else {
+				if(cmdindex==0){
+					add_Job(maincmd,cmd, pgid);
+					globalJobs->premier->etat = etat;
+					globalJobs->premier->etatchange = 1;
+					dprintf(STDERR_FILENO, "\n");
+				}else{
+					add_process(globalJobs->premier,pid,cmd);
+				}
+			}
+			else {
 				v = WEXITSTATUS(status);
 			}
-		}else {
-			add_Job(cmd, pgid);
-			v = 0;
+			
 		}
-		tcsetpgrp(STDIN_FILENO, getpid());
+		else {
+			if(cmdindex==0){
+				add_Job(maincmd,cmd, pgid);
+				v = 0;
+			}else{
+				add_process(globalJobs->premier,pid,cmd);
+			}
+			
+		}
 		return v;
+	
 }
 //sert au traitement des commande externe simple
 int traitement_cmdExtern(set_word* cmd, int bg) {
 	int v = 0;
 
-	//creer un processus fils si c'est une commande externe
+	//creer un processus fils si c'est une commande externe 
 	int r;
 	if ((r = fork()) == 0) {
-		v = code_fils(cmd,bg,0);
-		exit(v);
+		v=code_fils(cmd,bg,r);
 
-	}else{
-		v=code_parent(r,r,cmd,bg);
+		free_index(cmd);
+		exit(1);
+
+	}else { //procesus pere
+		//sleep(3);
+		v=code_parent(r,r,cmd,bg,0,cmd);
+		
+	}
+	if(!bg){
+		tcsetpgrp(STDIN_FILENO,getpid());
 	}
 	
 	return v;
@@ -376,6 +449,7 @@ char redirection_char(set_word* cmd, int pos) {
 
 int redirectSortieEntree(char redir, set_word* cmd, int index) {
 	int fd;
+	//printf("%s\n",cmd->names[index + 1]);
 	switch (redir) {
 		case 'a':fd = open(cmd->names[index + 1], O_RDONLY);
 			if (fd > 0) {
@@ -451,45 +525,7 @@ int redirectSortieEntree(char redir, set_word* cmd, int index) {
 
 
 int redirect(char* redir, int* pos, set_word* cmd, int length) {
-	/*int fdint = dup(STDIN_FILENO);
-	int fdout = dup(STDOUT_FILENO);
-	int fderr = dup(STDERR_FILENO); */
-
-
-	/*char redirectab[20];
-	memset(redirectab, 0, 20);
-	int postab = 0;
-	redirectab[0] = redir;
-
-	/*while (index != (cmd->nbr - 1)) {
-		v = redirectSortieEntree(redir, cmd, index);
-		if (v != 0) {
-			break;
-			}
-		index++;
-		//printf("index %d \n", index);
-
-		if (index < (cmd->nbr - 1)) {
-			index = pos_caractere_special(cmd, index);
-			redir = redirection_char(cmd, index);
-			if (redir != '0') {
-				postab++;
-				redirectab[postab] = redir;
-			}
-		}
-
-	}
-
-	/*if (v == 0) { // la redirection est reussi
-		set_word* trunc = truncSet(cmd, pos);
-		v = traitement_commande(cmd);
-		free_index(trunc);
-
-	}
-	/*for (size_t i = 0;redirectab[i] != 0;i++) {
-		deredirection(redirectab[i], fdint, fdout, fderr);
-	}
-*/
+	
 	int v = 0;
 	for (size_t i = 0;i < length;i++) {
 		v = redirectSortieEntree(redir[i], cmd, pos[i]);
@@ -511,47 +547,23 @@ int countPipe(set_word* cmd) {
 	}
 
 
-/*
-int fonction(){
-		int nbrpipe=0;
-		for(size_t i=0;i<nbrpipe+1;i++){
-			// on ferme les pipe intiles
-
-			for(size_t j=0;j<nbrpipe;j++){
-				if(i==0){
-					if(j!=i){
-						closepipe(fds[j]);
-					}
-				}else if (i==nbrpipe)
-				{
-					if(j!=(i-1)){
-						closepipe(fds[j]);
-					}
-
-				}else{
-					if(j!=i && j!=(i-1)){
-						closepipe(fds[j]);
-					}
-
-				}
-				
-			}
-			if(i==0){
-				// si c'est la premiere commande
-				// pas besoin lecteur
-				close(fds[i][0]);
-				v=traitement_commande(cmds[i],fds[i][1],STDIN_FILENO,pgrd);
-			}
-		}
+int closepipe(int *pipe){
+	if(close(pipe[0])==-1){
+		perror("close");
+		exit(1);
+	}
+	if(close(pipe[1])==-1){
+		perror("close");
+		exit(1);
+	}
+	return 0;
 }
-*/
 
 int recup_line(char* line) {
 	int v;
-	int tmp;
 	if (strlen(line) == 0) {
 		return 0;
-		}
+	}
 	//le commande est devenu un ensemble de mot 
 	//enregistré dans la structure set_word
 	//printf("avant nbrPIpe\n");
@@ -567,29 +579,29 @@ int recup_line(char* line) {
 	if ((bg = est_commnde_fg(cmd))) {
 	
 		//printf("je suis là\n");
-		free(cmd->names[cmd->nbr - 1]);
+		free(cmd->names[cmd->nbr]);
+		free(cmd->names[cmd->nbr-1]);
 		cmd->names[cmd->nbr - 1] = NULL;
 		cmd->nbr--;
 	}
 
 	int nbrpipe = countPipe(cmd);
-	if (nbrpipe <= 0) {
+	if (nbrpipe == 0) {
 		//printf("apres\n");
 		//printf("traitemen commande\n");
 		v = traitement_commande(cmd,bg);
 		//printf("traitemen commande\n");
-
 	}
 	else {
-		int pgrd = 0;
+		//printf("le nombre de pipe %d\n",nbrpipe);
 
 		// on prepare les pipes utilisée
-		int fds[nbrpipe][2];
+		int pipes[nbrpipe][2];
 		for (size_t i = 0;i < nbrpipe;i++) {
-			if (pipe(fds[i]) == -1) {
+			if (pipe(pipes[i]) == -1) {
 				perror(line);
-				}
 			}
+		}
 
 		//faire un tableau de sous cmds
 		set_word* cmds[nbrpipe + 1];
@@ -604,43 +616,162 @@ int recup_line(char* line) {
 			j++;
 			strToken = strtok(NULL, "|");
 		}
-		/*for(int i=0;i<nbrpipe+1;i++){
-			print_index(cmds[i]);
-		}*/
+		
 		// on traitement les commandes 
 		int nbrcommande=nbrpipe+1;
 		int pid;
 		int pgid=0;
+		int status=0;
 		for(size_t i=0;i<nbrcommande;i++){
-			
+			//avant fork()
+			print_index(cmds[i]);
 			if((pid=fork())==0){
-				//code de redirection 
-				
+				v=redirect_cmdPipe(cmds[i],i,nbrcommande);
+				//printf("la valeur de redirec %d \n",v);
+				int pos=pos_caractere_special(cmds[i],0);
+				if(pos!=cmd->nbr){
+					set_word * cmdtemp=truncSet(cmds[i],pos);
+					free_index(cmds[i]);
+					cmds[i]=cmdtemp;
+				}
+				//printf("nombre de pipe : %d\n",nbrpipe);
+				for(size_t j=0;j<nbrpipe;j++){
+					//printf("-----------------new iter----------\n");
+					//printf("commande %ld et pipe %ld\n",i,j);
+					if(i==0){
+						if(j==0){
+							//printf("debut\n");
+							//printf("fermer pipe j :%ld lecture\n",j);
+							if(close(pipes[j][0])<0){
+								perror("close");
+								//exit(1);
+							}
+							int tmp=dup2(pipes[j][1],STDOUT_FILENO);
+							if(tmp<0){
+								perror("dup");
+								exit(1);
+							}
+						}else{
+							//printf("debut\n");
+							//printf("fermer pipe j :%ld \n",j);
+							closepipe(pipes[j]);
+						}
+						
+					}else if(i==(nbrcommande-1)){
+						if(j!=(nbrpipe-1)){
+							//printf("fin\n");
+							//printf("fermer pipe j :%ld\n",j);
+							closepipe(pipes[j]);
+						}else{
+							//printf("fin\n");
+							//printf("fermer pipe j :%ld 1 ecriture\n",j);
+							if(close(pipes[j][1])<0){
+								perror("close");
+								exit(1);
+							}
+							dup2(pipes[j][0],STDIN_FILENO);
 
-				//code de fils
-				code_fils(cmds,bg,pgid);
-				
-				exit(1);
+						}
+
+
+					}else{
+						//printf("je suis au milieu \n");
+						//printf("i commande %ld \n",i);
+						if(j!=i && j!=(i-1)){
+							//printf("milieu\n");
+							//printf("fermer pipe j :%ld\n",j);
+							closepipe(pipes[j]);
+						}else{
+							if(j==i){
+								//printf("je suis au milieu \n");
+								//printf(" commande%ld ferme pipes[%ld][0]\n",i,j);
+
+								if(close(pipes[j][0])<0){
+									perror("close");
+									exit(1);
+								}
+								int tmp=dup2(pipes[j][1],STDOUT_FILENO);
+								if(tmp<0){
+									perror(cmds[i]->names[0]);
+									exit(1);
+								}
+
+							}
+							if(j==(i-1)){
+								//printf("je suis au milieu \n");
+								//printf(" commande%ld ferme pipes[%ld][1]\n",i,j);
+
+								if(close(pipes[j][1])<0){
+									perror("close");
+									exit(1);
+								}
+								int tmp=dup2(pipes[j][0],STDIN_FILENO);
+								if(tmp<0){
+									perror(cmds[i]->names[0]);
+									exit(1);
+								}
+
+
+							}
+							
+
+						}
+
+
+					}
+				}
+				v=code_fils(cmds[i],bg,pgid);
+				//printf("terminer de fermer les processus \n");
+
+
+				exit(v);
+			}else{
+				if(i==0){
+					pgid=pid;
+					add_Job(cmd,cmds[i],pid);
+					
+				}else{
+					add_process(globalJobs->premier,pid,cmds[i]);
+				}
+				/*waitpid(pid,NULL,WUNTRACED);
+				printf("processu pid %d fini\n",pid);*/
 			}
-			if(i==0){
-				pgid=pid;
-			} 
-			//creer un job 
-			// puis ajouter les processus une par une dans le job 
-
-			//puis l'ajouter a la globalJObs
-			
 		}
-		// si la commande est terminer 
+		//printf("je suis en dehors de la boucle de creation de commande \n");
+		//libererJobsFinished(globalJobs);
+	  	for(size_t j=0;j<nbrpipe;j++){
+			closepipe(pipes[j]);
+		}
+		//printf("fermer les pipes du shell \n");
+		arboPid *curr=globalJobs->premier->listpid->premier;
+		while(curr!=NULL){
+			pid_t pidtemp=curr->racine->val;
+			int statut=0;
+			//printf("pid %d à attendre \n",pidtemp);
+			waitpid(pidtemp,&status,WUNTRACED);
+			enum etat e=getEtat(status);
+			if(e!=RUNNING && e!=DONE){
+				freeJobs(globalJobs->premier->nb);
+				return 1;
+			}
+			curr=curr->suiv;
 
-
-
+		}
+		freeJobs(globalJobs->premier->nb);
+		v=0;
+		
+	}
+	if(!bg){
+		tcsetpgrp(STDIN_FILENO,getpid());
 	}
 
 	free_index(cmd);
 	return v;
 
 }
+
+
+
 
 int pos_caractere_special(set_word* cmd, int pos) {
 	for (size_t i = pos;i < cmd->nbr;i++) {

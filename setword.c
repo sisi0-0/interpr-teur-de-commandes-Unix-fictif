@@ -70,6 +70,7 @@ char *extract_name(char *w,int *pl){
 
 void free_index(set_word *pi){
 	//printf("entreer dans free_index\n");
+	//printf("liberer %p\n",pi);
   for (int i =0;i< (pi->nbr+1);i++){
 	//printf("liberer free_index %p\n",pi->names[i]);
     free(pi->names[i]);
@@ -112,8 +113,12 @@ set_word *cons_index(const char *s){
 // donne la longueur total d'un chemin stocker dans p->names sans compter les / qui les sépares
 
 size_t len_path(set_word *p){
+	//if(p==NULL){ printf("le probleme de pointeur \n");}
   size_t l=0;
+  //int y=p->nbr;
+  //printf("%d\n",y);
   for(size_t i=0;i<p->nbr;i++){
+	//printf("%ld\n",i);
     l+=strlen(p->names[i]);
   }
   return l;
