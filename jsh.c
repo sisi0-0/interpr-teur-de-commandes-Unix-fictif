@@ -212,17 +212,18 @@ int redirect_cmdPipe(set_word* cmd,int indexcmd,int indexfin){
 	int i = 0;
 	int tmp = pos_caractere_special(cmd,0);
 	//printf("tmp : %d et le nombre cmd->nbr %d \n",tmp,cmd->nbr);
-
+	//printf("indexcmd %d et indexfin %d \n",indexcmd,indexfin);
 	while (tmp < cmd->nbr) {
 		redirtab[i]=redirection_char(cmd,tmp);
 		pos_caractere[i] = tmp;
+		//printf("%c\n",redirtab[i]);
 		if(indexcmd==0){
 			if(redirtab[i]>'a' && redirtab[i]<'e' ){
 				v=1;
 			 	break;
 			}
 			 
-		}else if(indexcmd==indexfin){
+		}else if(indexcmd==(indexfin-1)){
 			if(redirtab[i]<'b'){
 				v=1;
 			 	break;
@@ -240,9 +241,13 @@ int redirect_cmdPipe(set_word* cmd,int indexcmd,int indexfin){
 		//printf("%d \n",tmp);
 	}
 
-
+	
 
 	if(!v){
+		//printf("imprimer les redirection\n");
+		/*for(int j=0;j<i;j++){
+			printf("%c\n",redirtab[j]);
+		}*/
 		if(i>0){
 			v = redirect(redirtab, pos_caractere, cmd, i);
 		}
@@ -559,6 +564,14 @@ int closepipe(int *pipe){
 	return 0;
 }
 
+int liberercmds(set_word**cmds,int length){
+	for(size_t i=0;i<length;i++){
+		free_index(cmds[i]);
+	}
+	return 1;
+
+}
+
 int recup_line(char* line) {
 	int v;
 	if (strlen(line) == 0) {
@@ -624,7 +637,7 @@ int recup_line(char* line) {
 		int status=0;
 		for(size_t i=0;i<nbrcommande;i++){
 			//avant fork()
-			print_index(cmds[i]);
+			//print_index(cmds[i]);
 			if((pid=fork())==0){
 				v=redirect_cmdPipe(cmds[i],i,nbrcommande);
 				//printf("la valeur de redirec %d \n",v);
@@ -747,7 +760,6 @@ int recup_line(char* line) {
 		while(curr!=NULL){
 			pid_t pidtemp=curr->racine->val;
 			int statut=0;
-			//printf("pid %d à attendre \n",pidtemp);
 			waitpid(pidtemp,&status,WUNTRACED);
 			enum etat e=getEtat(status);
 			if(e!=RUNNING && e!=DONE){
@@ -755,10 +767,10 @@ int recup_line(char* line) {
 				return 1;
 			}
 			curr=curr->suiv;
-
 		}
 		freeJobs(globalJobs->premier->nb);
 		v=0;
+		liberercmds(cmds,nbrcommande);
 		
 	}
 	if(!bg){
