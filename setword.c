@@ -123,8 +123,7 @@ size_t len_path(set_word *p){
   }
   return l;
 }
-// fonction récupere les elements de deb à fin(exclu) du src.names 
-// ,les recopier dans un nouvelle set_word et retourner 
+// fonction récupere les nb premier element du tableau de src->names
 set_word *truncSet(set_word *src,size_t nb){
 
   //creer le nouveau set_word qui contient nb premiers element de src.
