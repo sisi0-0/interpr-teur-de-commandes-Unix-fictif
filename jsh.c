@@ -182,10 +182,12 @@ int traitement_commande(set_word *cmd, int bg)
 	{
 		if (estCommandeInter(cmd->names[0]))
 		{
+			//printf("commande interne\n");
 			v = traitement_cmdInter(cmdtrunc->names, cmdtrunc->nbr);
 		}
 		else
 		{
+			//printf("commande externer\n");
 			v = traitement_cmdExtern(cmdtrunc, bg);
 		}
 	}
@@ -320,9 +322,19 @@ int traitement_cmdInter(char **arg, int nb)
 				return mykill(atoi(arg[2]), atoi(arg[1]) * -1);
 			}
 		}
-	}
-	else
-		return 1;
+	}else if (strcmp(arg[0], "bg")==0 || strcmp(arg[0], "fg")==0){
+		if(nb!=2){
+			return 1;
+		}else{
+			int jn=recupchiffre(arg[1]);
+			if(strcmp(arg[0], "bg")==0){
+				return bg(jn);
+			}else{
+				return fg(jn);
+			}
+		}
+
+	}else return 1;
 
 	return 0;
 }

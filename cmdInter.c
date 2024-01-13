@@ -174,15 +174,7 @@ int estUnNombre(char *s){
     }
     return 1;
 }
-/*int myexit(char *val){
-    if(estUnNombre(val)){
-            int vr=atoi(val);
-            return vr;
-        }else{
-            return 1;
-    }
-    
-}*/
+
 
 int myexit(int r,int *stop){
 	if(globalJobs==NULL ||   globalJobs->premier==NULL){
@@ -190,8 +182,8 @@ int myexit(int r,int *stop){
 		return r;
 	}else{
 		*(stop)=0;
-		dprintf(STDERR_FILENO,"exit");
-		dprintf(STDERR_FILENO,"There are stopped jobs.");
+		dprintf(STDERR_FILENO,"exit\n");
+		dprintf(STDERR_FILENO,"There are stopped jobs.\n");
 		return 1;
 	}
 }
@@ -200,9 +192,11 @@ int myexit(int r,int *stop){
 int estCommandeInter(char *cmd){
     if(strcmp(cmd,"cd")==0 || strcmp(cmd, "jobs")==0 ||
     strcmp(cmd,"?")==0 || strcmp(cmd, "kill")==0 ||
-    strcmp(cmd,"pwd")==0 || strcmp(cmd,"exit")==0){
-        return 1;
+    strcmp(cmd,"pwd")==0 || strcmp(cmd,"exit")==0 ||
+    strcmp(cmd,"bg")==0 || strcmp(cmd,"fg")==0   
+    ){
+        return 1; // true
     }
-    return 0;
+    return 0; // false
 }
 

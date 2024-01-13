@@ -59,4 +59,6 @@ extern int mykill(int jp, int sig); // kill [-sig] %job ou kill [-sig] pid
 extern void libererJobsFinished(Globaljob *);
 extern void add_process(job*target,pid_t pid,set_word *cmd);
 extern enum etat getEtat(int status);
+extern int bg(int jn);
+extern int fg(int jn);
 #endif
