@@ -6,3 +6,4 @@ setword.o
 .vscode
 jsh
 test_jobs-t
+job-t
