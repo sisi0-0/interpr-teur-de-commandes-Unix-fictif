@@ -8,6 +8,7 @@ enum etat {RUNNING, DONE, STOPPED, DETACHED, KILLED}; // état des processus
 typedef struct noeudPid{
     pid_t val;
 	set_word *cmd;
+    enum etat etat;
     int nbr_children;
     struct noeudPid **childrens;
 } noeudPid; // un noeud dans dans l'arbre des pid pour chaque processus
@@ -24,7 +25,6 @@ typedef struct listArbPid {
 typedef struct job{
     unsigned nb; // le numéro de processus
     struct listArbPid *listpid; // liste d'arbre de pid de processus
-
     enum etat etat; // etat des processus
 	int etatchange;
     set_word *cmd ;//le nom de chaque commande qui appel le processus
@@ -61,4 +61,6 @@ extern void add_process(job*target,pid_t pid,set_word *cmd);
 extern enum etat getEtat(int status);
 extern int bg(int jn);
 extern int fg(int jn);
+extern void recupEtatjob(job * j);
+extern void recupEtatFG(job * j);
 #endif

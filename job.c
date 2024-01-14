@@ -225,9 +225,60 @@ void affiche_Jobs()
 	if (change)
 		libererJobsFinished(globalJobs);
 }
+
+void recupEtatjob(job *j)
+{
+	//printf("Dans recupEtatJob %s\n", j->cmd->names[0]);
+	int status = 0;
+	arboPid *curr = j->listpid->premier;
+	int tabetat[10];
+	int i = 0;
+	enum etat e;
+	//printf("je suis là\n");
+	while (curr != NULL)
+	{
+		pid_t pidtemp = curr->racine->val;
+		int statut = 0;
+		int v=0;
+		if ((v=waitpid(pidtemp, &status, WUNTRACED | WNOHANG | WCONTINUED)) > 0)
+		{
+			tabetat[i] = getEtat(status);
+			//printf("%s\n", etat[tabetat[i]]);
+			i++;
+		}else if(v==0){
+			tabetat[i] = j->etat;
+			//printf("%s\n", etat[tabetat[i]]);
+			i++;
+		}else{
+			perror("wait");
+		}
+		
+		curr = curr->suiv;
+	}
+	if (i > 0)
+	{
+		e = tabetat[0];
+		for (int j = 0; j < i; j++)
+		{
+			if (e < tabetat[j])
+			{
+				e = tabetat[j];
+				break;
+			}
+		}
+		//printf("nouvelle etat %s\n", etat[e]);
+		if(j->etat!=e){
+			j->etatchange=1;
+		}
+		j->etat = e;
+		
+	}
+
+	//printf("\n");
+}
 void recupEtat()
 {
-	int status = 0;
+	// printf("Dans recup Etat\n");
 	if (globalJobs == NULL)
 	{
 		return;
@@ -236,36 +287,7 @@ void recupEtat()
 	while (tmp != NULL)
 	{
 		job *suiv = tmp->suiv;
-
-		if (waitpid(tmp->groupepid, &status, WNOHANG | WUNTRACED | WCONTINUED) != 0)
-		{
-
-			if (WIFEXITED(status))
-			{
-				tmp->etat = DONE;
-			}
-			else if (WIFSTOPPED(status))
-			{
-				// printf("je suis là dans la cas stopped\n");
-				tmp->etat = STOPPED;
-			}
-			else if (WIFSIGNALED(status))
-			{
-				switch (WTERMSIG(status))
-				{
-				case SIGTERM:
-				case SIGKILL:
-					tmp->etat = KILLED;
-					break;
-				default:;
-				}
-			}
-			else if (WIFCONTINUED(status))
-			{
-				tmp->etat = RUNNING;
-			}
-			tmp->etatchange = 1;
-		}
+		recupEtatjob(tmp);
 		tmp = suiv;
 	}
 }
@@ -331,8 +353,10 @@ enum etat getEtat(int status)
 		case SIGKILL:
 			return KILLED;
 		}
-	}else if (WIFCONTINUED(status)){
-		return  RUNNING;
+	}
+	else if (WIFCONTINUED(status))
+	{
+		return RUNNING;
 	}
 	return 0;
 }
@@ -465,18 +489,19 @@ int mykill(int jp, int sig)
 		puts("veuillez bien écrire la commande kill sous la forme : kill [-sig] %job ou kill [-sig] pid");
 		return 1;
 	}
-	if (sig == SIGTERM || sig == SIGINT)
+	/*if (sig == SIGTERM || sig == SIGINT)
 	{
 		tmp->etat = KILLED;
+		tmp->etatchange=1;
 	}
 	// sig *= (-1);
 	if (sig == SIGTSTP)
 	{
 		tmp->etat = STOPPED;
-	}
+		tmp->etatchange=1;
+	}*/
 	vr = kill(-(tmp->groupepid), sig);
 	// puts("fin kill");
-	recupEtat();
 	return vr;
 }
 
@@ -504,32 +529,79 @@ int bg(int jn)
 	return mykill(jn, SIGCONT);
 }
 
+void recupEtatFG(job * j){
+
+	//printf("Dans recupEtatJob %s\n", j->cmd->names[0]);
+	int status = 0;
+	arboPid *curr = j->listpid->premier;
+	int tabetat[10];
+	int i = 0;
+	enum etat e;
+	//printf("je suis là\n");
+	while (curr != NULL)
+	{
+		pid_t pidtemp = curr->racine->val;
+		int statut = 0;
+		int v=0;
+		if ((v=waitpid(pidtemp, &status, WUNTRACED | WCONTINUED)) > 0)
+		{
+			tabetat[i] = getEtat(status);
+			//printf("%s\n", etat[tabetat[i]]);
+			i++;
+		}else if(v==0){
+			tabetat[i] = j->etat;
+			//printf("%s\n", etat[tabetat[i]]);
+			i++;
+		}else{
+			perror("wait");
+		}
+		
+		curr = curr->suiv;
+	}
+	if (i > 0)
+	{
+		e = tabetat[0];
+		for (int j = 0; j < i; j++)
+		{
+			if (e < tabetat[j])
+			{
+				e = tabetat[j];
+				break;
+			}
+		}
+		//printf("nouvelle etat %s\n", etat[e]);
+		if(j->etat!=e){
+			j->etatchange=1;
+		}
+		j->etat = e;
+		
+	}
+
+}
+
 int fg(int jn)
 {
 	job *j = rechercheJob(jn);
 	tcsetpgrp(STDIN_FILENO, j->groupepid);
 
 	int status = 0;
-	mykill(jn, SIGCONT);
 
-	if(waitpid(j->groupepid, &status, WUNTRACED | WNOHANG | WCONTINUED)>0){
-		j->etat=getEtat(status);
-		printf("etat recu %d\n",j->etat);
+	mykill(jn,SIGCONT);
+	/*sleep(1);
+	recupEtatjob(j);*/
+	recupEtatFG(j);
+	//printf("le j->etat est : %s \n",etat[j->etat]);
+	if (j->etat == RUNNING)
+	{
+		recupEtatFG(j);
+		//printf("etat : %d\n",j->etat);
 	}
-
-	if(j->etat==RUNNING){
-		if(waitpid(j->groupepid, &status, WUNTRACED)>0){
-			j->etat=getEtat(status);
-		}
-	}
-	if(j->etat==STOPPED){
-		tcsetpgrp(STDIN_FILENO, getpid());
-
-	}
-	if(j->etat==DONE || j->etat==KILLED){
+	
+	if (j->etat == DONE || j->etat == KILLED)
+	{
 		freeJobs(j->nb);
 	}
-	
-	
+	tcsetpgrp(STDIN_FILENO, getpid());
+
 	return 0;
 }

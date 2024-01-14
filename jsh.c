@@ -18,12 +18,24 @@ int pos_caractere_special(set_word *cmd, int pos);
 char redirection_char(set_word *cmd, int pos);
 int countPipe(set_word *cmd);
 int traitement_commande(set_word *cmd, int bg);
+char * traitement_cmdsSub(set_word *cmd,char *line);
+int countSub(set_word *cmd);
 
+// boolean pour la boucle d'invitation de commande .
 static int stop = 0;
+//valeur de retour de la derniere commande 
 static int vr = 0;
+
+// tableau de signal ignorée par jsh
 static int signalIgnored[] = {SIGINT, SIGTERM, SIGTTIN, SIGQUIT, SIGTTOU, SIGTSTP};
-static int tabfdopen[10];
+
+// tableau fd pipe ouvert pour les commandes substutions 
+static int tabfdopen[30];
 static int nbrfdopen=0;
+
+// tableau fd  ouvert pour les commandes  dans <( )
+static int cmdSubtab[30];
+static int nbrcmdSub=0;
 
 int appliquerActionsurSignaux(struct sigaction *s, int *signal, int size)
 {
@@ -51,7 +63,7 @@ int main(void)
 		rl_outstream = stderr;
 		// printf("je suis avant recuEtat\n");
 		recupEtat();
-		// printf("je suis avant afficheJobs\n");
+		//printf("je suis avant afficheJobs\n");
 		affiche_Jobs();
 		int nbjobs = (globalJobs == NULL) ? 0 : globalJobs->nbJobs;
 		char *s = prompt(nbjobs, NULL);
@@ -405,20 +417,30 @@ int code_parent(int pid, int pgid, set_word *cmd, int bg, int cmdindex, set_word
 		else
 		{
 			v = WEXITSTATUS(status);
+			//printf("je suis dans traitemen extern \n");
+			if(nbrcmdSub>0){
+				freeJobs(globalJobs->premier->nb);
+				nbrcmdSub=0;
+			}
+		
 		}
 	}
 	else
 	{
-		if (cmdindex == 0)
+		if (cmdindex == 0 && nbrcmdSub==0)
 		{
 			add_Job(maincmd, cmd, pgid);
 			v = 0;
+			//printf("dans codeparent cmd cmd\n");
+
 		}
 		else
 		{
 			add_process(globalJobs->premier, pid, cmd);
 		}
 	}
+
+
 	return v;
 }
 // sert au traitement des commande externe simple
@@ -436,8 +458,7 @@ int traitement_cmdExtern(set_word *cmd, int bg)
 		exit(1);
 	}
 	else
-	{ // procesus pere
-		// sleep(3);
+	{ 
 		v = code_parent(r, r, cmd, bg, 0, cmd);
 	}
 	if (!bg)
@@ -649,14 +670,51 @@ int liberercmds(set_word **cmds, int length)
 	return 1;
 }
 
-int traitement_pipeline(int nbrpipe, char *line, set_word *cmd, int bg, int fd[2])
+
+int synchroGlobalJobs(){
+	int v=0;
+	//sleep(1);
+	recupEtatFG(globalJobs->premier);
+	if(globalJobs->premier->etat==STOPPED){
+		//printf("je suis  en stoppes\n");
+
+		v=1;
+	}
+
+	if(v==0){
+		//printf("je ne suis pas en stoppes\n");
+		freeJobs(globalJobs->premier->nb);
+	}
+	return 0;
+}
+
+int traitement_pipeline(int nbrpipe,char *line, set_word *cmd, int bg, int fd[2])
 {
 
-	// printf("le nombre de pipe %d\n",nbrpipe);
-
-	// on prepare les pipes utilisée
+	
 	int v = 0;
+
+	char *newline=NULL;
+
+	if(countSub(cmd)>0){
+		//printf("je suis entrer dans traitement cmdsSub\n");
+		newline=traitement_cmdsSub(cmd,line);
+		//printf("new line generé %s\n",newline);
+		set_word * tm=cons_index(newline);
+		nbrpipe=countPipe(tm);
+		free_index(tm);
+
+	}
+
 	int pipes[nbrpipe][2];
+
+	int pgid=0;
+	
+	if(nbrcmdSub>0){
+		pgid=globalJobs->premier->groupepid;
+
+	}
+
 	for (size_t i = 0; i < nbrpipe; i++)
 	{
 		if (pipe(pipes[i]) == -1)
@@ -665,11 +723,17 @@ int traitement_pipeline(int nbrpipe, char *line, set_word *cmd, int bg, int fd[2
 		}
 	}
 
+
 	// faire un tableau de sous cmds
 	set_word *cmds[nbrpipe + 1];
 	int j = 0;
-	char tmp[strlen(line) + 1];
-	sprintf(tmp, "%s", line);
+	char tmp[PATH_MAX];
+	if(newline==NULL){
+		sprintf(tmp, "%s", line);
+	}else{
+		sprintf(tmp, "%s", newline);
+	}
+	
 	char *strToken = strtok(tmp, "|");
 	while (strToken != NULL)
 	{
@@ -679,15 +743,21 @@ int traitement_pipeline(int nbrpipe, char *line, set_word *cmd, int bg, int fd[2
 		j++;
 		strToken = strtok(NULL, "|");
 	}
-	/*printf("afficher les commande pipe recu \n");
-	for(int i=0;i<j;i++){
+
+	/*for(int i=0;i<j;i++){
 		print_index(cmds[i]);
 	}*/
+
+	if(j<nbrpipe){
+		char *line2=toString(cmd);
+		perror(line2);
+		free(line2);
+		return 1;
+	}
+	
 	// on traitement les commandes
 	int nbrcommande = nbrpipe + 1;
 	int pid;
-	int pgid = 0;
-	int status=0;
 	for (size_t i = 0; i < nbrcommande; i++){
 		if ((pid = fork()) == 0)
 		{
@@ -782,8 +852,11 @@ int traitement_pipeline(int nbrpipe, char *line, set_word *cmd, int bg, int fd[2
 							}
 						}
 					}
+
 				}
 			}
+			
+			
 			v = code_fils(cmds[i], bg, pgid);
 
 			exit(v);
@@ -792,8 +865,12 @@ int traitement_pipeline(int nbrpipe, char *line, set_word *cmd, int bg, int fd[2
 		{
 			if (i == 0)
 			{
-				pgid = pid;
-				add_Job(cmd, cmds[i], pid);
+				if(nbrcmdSub==0){
+					add_Job(cmd, cmds[i], pid);
+				}else{
+					add_process(globalJobs->premier,pid,cmds[i]);
+				}
+				
 			}
 			else
 			{
@@ -801,31 +878,16 @@ int traitement_pipeline(int nbrpipe, char *line, set_word *cmd, int bg, int fd[2
 			}
 		}
 	}
+	
+	
 
 	for (size_t j = 0; j < nbrpipe; j++)
 	{
 		closepipe(pipes[j]);
 	}
-	arboPid *curr = globalJobs->premier->listpid->premier;
-	enum etat e;
-	while (curr != NULL)
-	{
-		pid_t pidtemp = curr->racine->val;
-		int statut = 0;
-		if (waitpid(pidtemp, &status, WUNTRACED) >= 0)
-		{
-			e = getEtat(status);
-			if (e != RUNNING && e != DONE)
-			{
-				freeJobs(globalJobs->premier->nb);
-				return 1;
-			}
-		}
-
-		curr = curr->suiv;
+	if(newline!=NULL){
+		free(newline);
 	}
-	freeJobs(globalJobs->premier->nb);
-	v = 0;
 	liberercmds(cmds, nbrcommande);
 	return v;
 }
@@ -859,30 +921,62 @@ char * cmdSub(set_word * cmd,int deb,int fin){
 		}
 	}
 
+	//printf("cmd sub %s\n",newline);
+
 	int pipe1[2];
 	if(pipe(pipe1)<0){
-		perror("pipe");
-		exit(1);
+		free(arg);
+		return NULL;
 	}
-	int pid;
 
-	if((pid=fork())==0){
+
+	int pid2=0;
+	int pgid=0;
+
+	if(nbrcmdSub==0){
+		pgid=0;
+	}else{
+		pgid=globalJobs->premier->groupepid;
+	}
+	if((pid2=fork())==0){
 		close(pipe1[0]);
 		dup2(pipe1[1],STDOUT_FILENO);
-		//printf("nouveau pid creer %d\n",getpid());
-		recup_line(newline);
-		exit(0);
+		//printf("fils nouveau pid creer %d\n",getpid());
+		set_word * cmd2=cons_index(newline);
+		int bg=est_commnde_fg(cmd2);
+		int nbrpipe=countPipe(cmd2);
+		int v=0;
+		if(nbrpipe==0){
+			v=code_fils(cmd2,bg,pgid);
+		}else{
+			v=traitement_pipeline(nbrpipe,newline,cmd2,bg,NULL);
+		}
+		
+		
+		
+		exit(v);
 	}
-	wait(NULL);
+
+	set_word *cmdsub=cons_index(newline);
+
+	if(nbrcmdSub==0){
+		add_Job(cmd,cmdsub,pid2);
+		
+	}else{
+		add_process(globalJobs->premier,pid2,cmdsub);
+	}
+	free_index(cmdsub);
 	//printf("le groupe de proccesus en avant plan est de pid %ld \n",getpid());
-	if(tcsetpgrp(STDIN_FILENO, getpid())){
-		perror("probleme de tcsetpgrp");
-	}
-	
+
 	close(pipe1[1]);
+	if(tcsetpgrp(STDIN_FILENO, getpid())<0){
+		return NULL;
+	}
+	//printf("pipe creer %d\n",pipe1[0]);
 	sprintf(arg,"/proc/%d/fd/%d",getpid(),pipe1[0]);
 	tabfdopen[nbrfdopen]=pipe1[0];
 	nbrfdopen++;
+	nbrcmdSub++;
 	//printf("arg :%s\n",arg);
 	return arg;
 
@@ -924,6 +1018,9 @@ char * traitement_cmdsSub(set_word *cmd,char *line){
 				j=pos_caractere_special(cmd,j+1);
 			}
 			char * tmp=cmdSub(cmd,i,j);
+			if(tmp==NULL){
+				return NULL;
+			}
 			sprintf(arg[i+1],"%s",tmp);
 			free(tmp);
 			i=j;
@@ -933,7 +1030,6 @@ char * traitement_cmdsSub(set_word *cmd,char *line){
 		}
 		
 	}
-
 	for(int i=0;i<cmd->nbr;i++){
 		strcat(newcmd,arg[i]);
 		if(i!=(cmd->nbr-1)){
@@ -950,7 +1046,6 @@ char * traitement_cmdsSub(set_word *cmd,char *line){
 
 int recup_line(char *line)
 {
-	//printf("pid appeller recu line : %d \n",getpid());
 	int v;
 	if (strlen(line) == 0)
 	{
@@ -978,38 +1073,31 @@ int recup_line(char *line)
 	}
 
 	
-	int nbrsubs = countSub(cmd);
-	int nbrpipe=0;
-	set_word* newcom=NULL;
-	char * newline=NULL;
-	if(nbrsubs>0){
-		//free(line);
-		newline=traitement_cmdsSub(cmd,line);
-		newcom=cons_index(newline);
-	}
-	if(newline!=NULL){
-		nbrpipe = countPipe(newcom);
-	}else{
-		nbrpipe = countPipe(cmd);
-	}
+	
+	
+	int nbrpipe = countPipe(cmd);
+	
 
 	
 
 	if (nbrpipe == 0)
-	{	if(newline!=NULL){
-			v=traitement_commande(newcom, bg);
+	{	
+		if(countSub(cmd)>0){
+			char * l=traitement_cmdsSub(cmd,line);
+			set_word *c=cons_index(l);
+			v=traitement_commande(c,bg);
+			free(l);
+			free_index(c);
 		}else{
 			v = traitement_commande(cmd, bg);
 		}
 		
 	}else{
-		if(nbrsubs>0){
-			v=traitement_pipeline(nbrpipe,newline,cmd,bg,NULL);
-		}else{
-			v = traitement_pipeline(nbrpipe, line, cmd, bg, NULL);
-		}
+		v=traitement_pipeline(nbrpipe,line,cmd,bg,NULL);
+		synchroGlobalJobs();
 		
 	}
+	nbrcmdSub=0;
 
 	
 	if (!bg)
@@ -1018,13 +1106,8 @@ int recup_line(char *line)
 	}
 	libererfdopen();
 	free_index(cmd);
-	if(newline!=NULL){
-		free(newline);
-	}
-	if(newcom!=NULL){
-		free_index(newcom);
-
-	}
+	
+	
 	return v;
 }
 
