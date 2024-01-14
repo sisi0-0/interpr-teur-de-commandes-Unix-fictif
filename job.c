@@ -222,6 +222,9 @@ void affiche_Jobs()
 		if (tmp->etatchange)
 		{
 			change = 1;
+			if(tmp->etat==STOPPED){
+				printf("\n");
+			}
 			affiche(tmp, STDERR_FILENO);
 		}
 		tmp = suiv;

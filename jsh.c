@@ -5,6 +5,7 @@
 #include <signal.h>
 #define LIMIT_PROMPT 30
 
+
 char *prompt(int, char **);
 int recup_line(char *);
 int recupchiffre(char *str);
@@ -55,10 +56,9 @@ int main(void)
 	{
 
 		rl_outstream = stderr;
-		// printf("je suis avant recuEtat\n");
 		recupEtat();
-		//printf("je suis avant afficheJobs\n");
 		affiche_Jobs();
+		
 		int nbjobs = (globalJobs == NULL) ? 0 : globalJobs->nbJobs;
 		char *s = prompt(nbjobs, NULL);
 		char *line = readline(s);
@@ -69,7 +69,6 @@ int main(void)
 			if (strlen(line) > 0)
 			{
 				vr = recup_line(line);
-				// printf("retourner du recupline\n");
 			}
 		}
 		else
@@ -195,6 +194,10 @@ int traitement_commande(set_word *cmd, int bg)
 			//printf("commande externer\n");
 			v = traitement_cmdExtern(cmdtrunc, bg);
 		}
+	}
+	if(bg){
+		globalJobs->premier->etat=RUNNING;
+		globalJobs->premier->etatchange=1;
 	}
 	free_index(cmdtrunc);
 	dup2(fdin, STDIN_FILENO);
@@ -1119,15 +1122,16 @@ int recup_line(char *line)
 		}
 		
 	}else{
-		//printf("je suis devant traitement pipeline\n");
 		v=traitement_pipeline(nbrpipe,line,cmd,bg,NULL);
 		if(v!=0){
 			errno=1;
 			perror(line);
 			return 1;
 		}else{
+			if(!bg){
+				synchroGlobalJobs();
+			}
 			
-			synchroGlobalJobs();
 			
 		}
 		
