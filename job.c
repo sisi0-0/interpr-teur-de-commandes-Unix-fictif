@@ -1,8 +1,11 @@
 #include "job.h"
+#include "necessaryBib.h"
 
 static char *etat[] = {"Running", "Done", "Stopped", "Detached", "Killed"};
 
 Globaljob *globalJobs = NULL;
+
+void libererfdopen(job *t);
 
 // voir comment ajouter les enfants
 noeudPid *add_NoeudPid(pid_t p, int nbEnfant)
@@ -130,6 +133,7 @@ void add_Job(set_word *cmdprincipale, set_word *cmd, pid_t p)
 	j->suiv = NULL;
 	j->etat = RUNNING;
 	j->groupepid = p;
+	j->nbrfdopen=0;
 	j->listpid = initListArbPid(p, cmd);
 
 	if (globalJobs == NULL)
@@ -473,6 +477,8 @@ void libererJobsFinished(Globaljob *listjobs)
 		suiv = cur->suiv;
 		if (cur->etat == DONE || cur->etat == KILLED)
 		{
+			libererfdopen(cur);
+
 			freeJobs(cur->nb);
 		}
 		cur = suiv;
@@ -599,9 +605,21 @@ int fg(int jn)
 	
 	if (j->etat == DONE || j->etat == KILLED)
 	{
+		libererfdopen(j);
+
 		freeJobs(j->nb);
+
 	}
 	tcsetpgrp(STDIN_FILENO, getpid());
 
 	return 0;
+}
+void libererfdopen(job *t){
+	if(t->nbrfdopen>0){
+		for(int i=0;i<t->nbrfdopen;i++){
+			printf("fd ouverte : %d\n",t->fdopen[i]);
+			close(t->fdopen[i]);
+		}
+		t->nbrfdopen=0;
+	}
 }

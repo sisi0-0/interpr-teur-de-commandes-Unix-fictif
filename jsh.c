@@ -8,11 +8,9 @@
 char *prompt(int, char **);
 int recup_line(char *);
 int recupchiffre(char *str);
-int recup_redirected(set_word *cmd);
 int traitement_cmdInter(char **arg, int nb);
 int traitement_cmdExtern(set_word *cmd, int bg);
 int est_commnde_fg(set_word *cmd);
-int isRedirected(set_word *cmd);
 int redirect(char *redir, int *pos, set_word *cmd, int index);
 int pos_caractere_special(set_word *cmd, int pos);
 char redirection_char(set_word *cmd, int pos);
@@ -29,9 +27,6 @@ static int vr = 0;
 // tableau de signal ignorée par jsh
 static int signalIgnored[] = {SIGINT, SIGTERM, SIGTTIN, SIGQUIT, SIGTTOU, SIGTSTP};
 
-// tableau fd pipe ouvert pour les commandes substutions 
-static int tabfdopen[30];
-static int nbrfdopen=0;
 
 // tableau fd  ouvert pour les commandes  dans <( )
 static int nbrcmdSub=0;
@@ -1003,33 +998,22 @@ char * cmdSub(set_word * cmd,int deb,int fin,int bg){
 	}
 
 	free_index(cmdsub);
-	//printf("le groupe de proccesus en avant plan est de pid %ld \n",getpid());
+
+
+	
 
 	close(pipe1[1]);
-	if(tcsetpgrp(STDIN_FILENO, getpid())<0){
-		return NULL;
-	}
-	//printf("pipe creer %d\n",pipe1[0]);
+	
 	sprintf(arg,"/proc/%d/fd/%d",getpid(),pipe1[0]);
-	tabfdopen[nbrfdopen]=pipe1[0];
-	nbrfdopen++;
+	/*job *t=globalJobs->premier;
+	t->fdopen[t->nbrfdopen]=pipe1[0];
+	t->nbrfdopen++;*/
 	nbrcmdSub++;
-	//printf("arg :%s\n",arg);
 	return arg;
-
-	
 	
 }
 
-void libererfdopen(){
-	if(nbrfdopen>0){
-		for(int i=0;i<nbrfdopen;i++){
-			close(tabfdopen[i]);
-		}
-		nbrfdopen=0;
 
-	}
-}
 
 
 char * traitement_cmdsSub(set_word *cmd,char *line,int bg){
@@ -1120,7 +1104,6 @@ int recup_line(char *line)
 		if(countSub(cmd)>0){
 			char * l=traitement_cmdsSub(cmd,line,bg);
 			set_word *c=cons_index(l);
-			//printf("est ce que bg %d\n",bg);
 			v=traitement_commande(c,bg);
 			free(l);
 			free_index(c);
@@ -1156,7 +1139,7 @@ int recup_line(char *line)
 	{
 		tcsetpgrp(STDIN_FILENO, getpid());
 	}
-	libererfdopen();
+
 	free_index(cmd);
 	
 	

@@ -30,6 +30,8 @@ typedef struct job{
     set_word *cmd ;//le nom de chaque commande qui appel le processus
     struct job *suiv;
     pid_t groupepid;
+    int fdopen[30];
+    int nbrfdopen;
 } job;
 
 typedef struct Globaljob{
@@ -46,7 +48,7 @@ extern arboPid *initArboPid(noeudPid *no);
 extern void freeArb(arboPid *arb);
 extern int myjobs(int j, char *op); //jobs [-t] [%job]
 extern void freeJobs(int numjob);
-extern void recupEtat(void); // sert
+extern void recupEtat(void); 
 extern listArbPid *initListArbPid(pid_t p,set_word*cmd);
 extern void freeList(listArbPid *list);
 extern void add_Job(set_word *,set_word*,pid_t );
