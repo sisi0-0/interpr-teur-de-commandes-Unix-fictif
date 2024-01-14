@@ -65,7 +65,7 @@ void freeArb(arboPid *arb){
 // besoin de la fonctionnamité des pipe
 listArbPid *initListArbPid(job *j){
     listArbPid *tmp= malloc(sizeof(listArbPid));
-    noeudPid *no = add_NoeudPid(j, 0);
+    noeudPid *no = add_NoeudPid(j->groupepid, j->cmd->names[1], 0);
     
     if(tmp==NULL){
         perror("init List Arb PID : ");
@@ -478,9 +478,7 @@ void remplirChildren(noeudPid * no, pid_t * tab, int nb){
         pid_t *p = rechercheFilsProcessus(tab[i]);
         int nb2 = sizeof(tab)/sizeof(tab[0]);
         if (nb2 >0){
-            for (size_t j = 0; j <nb2; j++){
-                remplirChildren(no->childrens[i], p[j], nb2);
-            }
+            remplirChildren(no->childrens[i], p, nb2);
             
         }
         
