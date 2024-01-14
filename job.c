@@ -6,7 +6,7 @@ static char *etat[] = {"Running", "Done", "Stopped", "Detached", "Killed"};
 Globaljob *globalJobs = NULL;
 
 void libererfdopen(job *t);
-
+//modif pour mettre tag
 // voir comment ajouter les enfants
 noeudPid *add_NoeudPid(pid_t p, int nbEnfant)
 {
@@ -223,6 +223,7 @@ void affiche_Jobs()
 		{
 			change = 1;
 			affiche(tmp, STDERR_FILENO);
+
 		}
 		tmp = suiv;
 	}
