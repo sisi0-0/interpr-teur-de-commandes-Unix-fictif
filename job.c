@@ -250,7 +250,7 @@ void recupEtatjob(job *j)
 			//printf("%s\n", etat[tabetat[i]]);
 			i++;
 		}else{
-			perror("wait");
+			//perror("wait");
 		}
 		
 		curr = curr->suiv;
@@ -543,17 +543,18 @@ void recupEtatFG(job * j){
 		pid_t pidtemp = curr->racine->val;
 		int statut = 0;
 		int v=0;
+		//print_index(curr->racine->cmd);
 		if ((v=waitpid(pidtemp, &status, WUNTRACED | WCONTINUED)) > 0)
 		{
 			tabetat[i] = getEtat(status);
 			//printf("%s\n", etat[tabetat[i]]);
 			i++;
+			
+			
 		}else if(v==0){
 			tabetat[i] = j->etat;
 			//printf("%s\n", etat[tabetat[i]]);
 			i++;
-		}else{
-			perror("wait");
 		}
 		
 		curr = curr->suiv;
@@ -569,7 +570,6 @@ void recupEtatFG(job * j){
 				break;
 			}
 		}
-		//printf("nouvelle etat %s\n", etat[e]);
 		if(j->etat!=e){
 			j->etatchange=1;
 		}

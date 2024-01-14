@@ -3,7 +3,7 @@
 
 
 
-//donne le nombre de mot qui constitue le chemin 
+/*donne le nombre de mot qui constitue le chemin */
 int nbr_names(const char *path){
   int nbr=0;
   int len=0;
@@ -24,8 +24,9 @@ int nbr_names(const char *path){
   return nbr;
   
 }
-// fonction qui sert à récupérer le nom suivant présent dans le chemin
 
+
+/*fonction qui sert à récupérer le nom suivant présent dans le chemin*/
 char *next_name(char *path){
  
   
@@ -38,8 +39,8 @@ char *next_name(char *path){
   }
   return NULL;
 }
-// compte la longueur d'un nom sans le /
 
+/* compte la longueur d'un nom sans espace */
 int name_len( char *path){
   int nbr=0;
   for(size_t i=0;path[i]!='\0';i++){
@@ -50,9 +51,7 @@ int name_len( char *path){
 }
 
 
-// permet d'extraire un mot d'une chaine de caractère 
-
-
+/*permet d'extraire un mot d'une chaine de caractère */
 char *extract_name(char *w,int *pl){
   *pl = name_len(w);
   if(name_len(w)==0){
@@ -79,8 +78,9 @@ void free_index(set_word *pi){
   free(pi);
 
 }
-// afficher les informations de la structure path_index
 
+
+/* afficher les informations de la structure path_index*/
 void print_index(set_word *pi){
   printf("pi a %d mot(s): \n",pi->nbr);
   for(size_t i=0;i<pi->nbr;i++){
@@ -89,8 +89,7 @@ void print_index(set_word *pi){
   
 }
 
-// permet de créer et initialiser la structure path_index , à partir d'un chemin
-
+/*permet de créer et initialiser la structure path_index , à partir d'un chemin*/
 
 set_word *cons_index(const char *s){
 
@@ -110,15 +109,14 @@ set_word *cons_index(const char *s){
   return pi;
   
 }
-// donne la longueur total d'un chemin stocker dans p->names sans compter les / qui les sépares
 
+
+/* donne la longueur total d'un chemin stocker dans p->names sans compter les espaces qui les sépares*/
 size_t len_path(set_word *p){
-	//if(p==NULL){ printf("le probleme de pointeur \n");}
   size_t l=0;
-  //int y=p->nbr;
-  //printf("%d\n",y);
+  
   for(size_t i=0;i<p->nbr;i++){
-	//printf("%ld\n",i);
+
     l+=strlen(p->names[i]);
   }
   return l;

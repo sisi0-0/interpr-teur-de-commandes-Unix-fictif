@@ -178,7 +178,6 @@ int traitement_commande(set_word *cmd, int bg)
 
 	// on effectue les redirections (autres que | et <() et |)
 	// si il existe
-	// printf("je suis avant i-1\n");
 	set_word *cmdtrunc;
 	int pos = cmd->nbr;
 	if (i > 0)
@@ -258,22 +257,19 @@ int redirect_cmdPipe(set_word *cmd, int indexcmd, int indexfin)
 		}
 
 		i++;
-		// printf("je suis la\n");
 		tmp = pos_caractere_special(cmd, tmp + 1);
-		// printf("%d \n",tmp);
 	}
 
 	if (!v)
 	{
-		// printf("imprimer les redirection\n");
-		/*for(int j=0;j<i;j++){
-			printf("%c\n",redirtab[j]);
-		}*/
+		
 		if (i > 0)
 		{
+			//printf("redirection \n");
 			v = redirect(redirtab, pos_caractere, cmd, i);
 		}
 	}
+	//printf("je suis dans redirect cmppiepe\n");
 
 	return v;
 }
@@ -358,7 +354,6 @@ int code_fils(set_word *cmd, int bg, int pgid)
 
 	if (isatty(STDIN_FILENO) && !bg)
 	{
-		// printf("je suis dans le premier plan");
 		if ((tcsetpgrp(STDIN_FILENO, getpid())) < 0)
 		{
 			perror("tcsetpgrp in ");
@@ -528,7 +523,11 @@ char redirection_char(set_word *cmd, int pos)
 int redirectSortieEntree(char redir, set_word *cmd, int index)
 {
 	int fd;
-	// printf("%s\n",cmd->names[index + 1]);
+	//print_index(cmd);
+	//printf("cmd->nbr %d \n",cmd->nbr);
+	if(cmd->nbr-1 == index){
+		return 2;
+	}
 	switch (redir)
 	{
 	case 'a':
@@ -540,7 +539,7 @@ int redirectSortieEntree(char redir, set_word *cmd, int index)
 		else
 		{
 			perror(cmd->names[index + 1]);
-			return 1;
+			return 2;
 		}
 
 		break;
@@ -553,7 +552,7 @@ int redirectSortieEntree(char redir, set_word *cmd, int index)
 		else
 		{
 			perror(cmd->names[index + 1]);
-			return 1;
+			return 2;
 		}
 		break;
 	case 'c':
@@ -565,7 +564,7 @@ int redirectSortieEntree(char redir, set_word *cmd, int index)
 		else
 		{
 			perror(cmd->names[index + 1]);
-			return 1;
+			return 2;
 		}
 		break;
 	case 'd':
@@ -577,7 +576,7 @@ int redirectSortieEntree(char redir, set_word *cmd, int index)
 		else
 		{
 			perror(cmd->names[index + 1]);
-			return 1;
+			return 2;
 		}
 		break;
 	case 'e':
@@ -589,7 +588,7 @@ int redirectSortieEntree(char redir, set_word *cmd, int index)
 		else
 		{
 			perror(cmd->names[index + 1]);
-			return 1;
+			return 2;
 		}
 		break;
 	case 'f':
@@ -601,7 +600,7 @@ int redirectSortieEntree(char redir, set_word *cmd, int index)
 		else
 		{
 			perror(cmd->names[index + 1]);
-			return 1;
+			return 2;
 		}
 		break;
 	case 'g':
@@ -613,7 +612,7 @@ int redirectSortieEntree(char redir, set_word *cmd, int index)
 		else
 		{
 			perror(cmd->names[index + 1]);
-			return 1;
+			return 2;
 		}
 		break;
 	default:
@@ -632,6 +631,9 @@ int redirect(char *redir, int *pos, set_word *cmd, int length)
 	}
 	return v;
 }
+
+
+
 
 int countPipe(set_word *cmd)
 {
@@ -688,6 +690,18 @@ int synchroGlobalJobs(){
 	return 0;
 }
 
+
+int len_string(char *p){
+	int nbr=0;
+	for(int i=0;p[i]!='\0';i++){
+		if(p[i]!=' '){
+			nbr++;
+		}
+		printf("%c\n",p[i]);
+	}
+	return nbr;
+}
+
 int traitement_pipeline(int nbrpipe,char *line, set_word *cmd, int bg, int fd[2])
 {
 
@@ -698,6 +712,8 @@ int traitement_pipeline(int nbrpipe,char *line, set_word *cmd, int bg, int fd[2]
 
 	if(countSub(cmd)>0){
 		//printf("je suis entrer dans traitement cmdsSub\n");
+		
+		
 		newline=traitement_cmdsSub(cmd,line);
 		//printf("new line generé %s\n",newline);
 		set_word * tm=cons_index(newline);
@@ -728,6 +744,9 @@ int traitement_pipeline(int nbrpipe,char *line, set_word *cmd, int bg, int fd[2]
 	set_word *cmds[nbrpipe + 1];
 	int j = 0;
 	char tmp[PATH_MAX];
+	int nbrcommande = 0;
+
+
 	if(newline==NULL){
 		sprintf(tmp, "%s", line);
 	}else{
@@ -739,26 +758,42 @@ int traitement_pipeline(int nbrpipe,char *line, set_word *cmd, int bg, int fd[2]
 	{
 		char cmd[100];
 		sprintf(cmd, "%s", strToken);
+		//printf("cmd generer par strtok %s\n",strToken);
+		
 		cmds[j] = cons_index(cmd);
 		j++;
 		strToken = strtok(NULL, "|");
+
+	}
+	//printf(" le nombre de j %d \n",j);
+	//printf("nbrpipe %d\n",nbrpipe);
+
+	nbrcommande=j;
+
+	if(nbrcommande<nbrpipe+1){
+		v=1;
+		goto error;
+		
+	}
+	// on analyse les lexicographie de chaque cmd 
+	// si chaque commande finisse bien par un caractere different des symboles speciale 
+
+	for(int i=0;i<nbrcommande;i++){
+		if(pos_caractere_special(cmds[i],cmds[i]->nbr-1)!=cmds[i]->nbr){
+			//printf("à l'intérieur de la analyse lexi\n");
+			v=1;
+			goto error;
+			
+		}
 	}
 
-	/*for(int i=0;i<j;i++){
-		print_index(cmds[i]);
-	}*/
-
-	if(j<nbrpipe){
-		char *line2=toString(cmd);
-		perror(line2);
-		free(line2);
-		return 1;
-	}
 	
 	// on traitement les commandes
-	int nbrcommande = nbrpipe + 1;
+	
 	int pid;
 	for (size_t i = 0; i < nbrcommande; i++){
+
+		//printf("je suis entrée dans la boucke de creation de commande \n");
 		if ((pid = fork()) == 0)
 		{
 			v = redirect_cmdPipe(cmds[i], i, nbrcommande);
@@ -867,6 +902,8 @@ int traitement_pipeline(int nbrpipe,char *line, set_word *cmd, int bg, int fd[2]
 			{
 				if(nbrcmdSub==0){
 					add_Job(cmd, cmds[i], pid);
+					pgid=pid;
+
 				}else{
 					add_process(globalJobs->premier,pid,cmds[i]);
 				}
@@ -880,7 +917,7 @@ int traitement_pipeline(int nbrpipe,char *line, set_word *cmd, int bg, int fd[2]
 	}
 	
 	
-
+ error:
 	for (size_t j = 0; j < nbrpipe; j++)
 	{
 		closepipe(pipes[j]);
@@ -965,6 +1002,7 @@ char * cmdSub(set_word * cmd,int deb,int fin){
 	}else{
 		add_process(globalJobs->premier,pid2,cmdsub);
 	}
+
 	free_index(cmdsub);
 	//printf("le groupe de proccesus en avant plan est de pid %ld \n",getpid());
 
@@ -1078,8 +1116,6 @@ int recup_line(char *line)
 	int nbrpipe = countPipe(cmd);
 	
 
-	
-
 	if (nbrpipe == 0)
 	{	
 		if(countSub(cmd)>0){
@@ -1090,11 +1126,26 @@ int recup_line(char *line)
 			free_index(c);
 		}else{
 			v = traitement_commande(cmd, bg);
+
+		}
+
+		if(v==2){
+			errno=1;
+			perror(line);
+			return 1;
 		}
 		
 	}else{
+		//printf("je suis devant traitement pipeline\n");
 		v=traitement_pipeline(nbrpipe,line,cmd,bg,NULL);
-		synchroGlobalJobs();
+		if(v!=0){
+			errno=1;
+			perror(line);
+			return 1;
+		}else{
+			synchroGlobalJobs();
+		}
+		
 		
 	}
 	nbrcmdSub=0;
