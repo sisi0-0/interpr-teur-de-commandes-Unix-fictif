@@ -7,6 +7,8 @@ enum etat {RUNNING, DONE, STOPPED, DETACHED, KILLED}; // état des processus
 
 typedef struct noeudPid{
     pid_t val;
+	set_word *cmd;
+    enum etat etat;
     int nbr_children;
     struct noeudPid **childrens;
 } noeudPid; // un noeud dans dans l'arbre des pid pour chaque processus
@@ -45,9 +47,9 @@ extern void freeArb(arboPid *arb);
 extern int myjobs(int j, char *op); //jobs [-t] [%job]
 extern void freeJobs(int numjob);
 extern void recupEtat(void); // sert
-extern listArbPid *initListArbPid(pid_t p);
+extern listArbPid *initListArbPid(pid_t p,set_word*cmd);
 extern void freeList(listArbPid *list);
-extern void add_Job( set_word *cmd, pid_t p);
+extern void add_Job(set_word *,set_word*,pid_t );
 extern void freeGlobaljobs(void);
 extern int affiche(job * tmp,int fd); // méthode auxilière pour afficher les jobs
 extern void affiche_Jobs(void);
@@ -55,5 +57,10 @@ extern int estPid(int jp);
 extern job * rechercheJob(int jp);
 extern int mykill(int jp, int sig); // kill [-sig] %job ou kill [-sig] pid
 extern void libererJobsFinished(Globaljob *);
+extern void add_process(job*target,pid_t pid,set_word *cmd);
 extern enum etat getEtat(int status);
+extern int bg(int jn);
+extern int fg(int jn);
+extern void recupEtatjob(job * j);
+extern void recupEtatFG(job * j);
 #endif

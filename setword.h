@@ -15,6 +15,7 @@ typedef struct set_word{
   
 }set_word;
 
+extern int name_len( char *path);
 extern set_word* cons_index(const char *);
 extern void print_index(set_word *);
 extern void free_index(set_word *);

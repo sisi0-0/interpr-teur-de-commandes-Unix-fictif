@@ -3,7 +3,7 @@
 
 
 
-//donne le nombre de mot qui constitue le chemin 
+/*donne le nombre de mot qui constitue le chemin */
 int nbr_names(const char *path){
   int nbr=0;
   int len=0;
@@ -20,15 +20,15 @@ int nbr_names(const char *path){
   if(len>0){
     return nbr+1;
   }
+  //printf("nbr : %d\n",nbr);
   return nbr;
   
 }
-// fonction qui sert à récupérer le nom suivant présent dans le chemin
 
-char *next_name(char *path,bool debut){
-  if(debut){
-    return path;
-  }
+
+/*fonction qui sert à récupérer le nom suivant présent dans le chemin*/
+char *next_name(char *path){
+ 
   
   for(size_t i=0;path[i]!='\0';i++){
     if(path[i]!=' ') {
@@ -39,8 +39,8 @@ char *next_name(char *path,bool debut){
   }
   return NULL;
 }
-// compte la longueur d'un nom sans le /
 
+/* compte la longueur d'un nom sans espace */
 int name_len( char *path){
   int nbr=0;
   for(size_t i=0;path[i]!='\0';i++){
@@ -51,9 +51,7 @@ int name_len( char *path){
 }
 
 
-// permet d'extraire un mot d'une chaine de caractère 
-
-
+/*permet d'extraire un mot d'une chaine de caractère */
 char *extract_name(char *w,int *pl){
   *pl = name_len(w);
   if(name_len(w)==0){
@@ -71,6 +69,7 @@ char *extract_name(char *w,int *pl){
 
 void free_index(set_word *pi){
 	//printf("entreer dans free_index\n");
+	//printf("liberer %p\n",pi);
   for (int i =0;i< (pi->nbr+1);i++){
 	//printf("liberer free_index %p\n",pi->names[i]);
     free(pi->names[i]);
@@ -79,8 +78,9 @@ void free_index(set_word *pi){
   free(pi);
 
 }
-// afficher les informations de la structure path_index
 
+
+/* afficher les informations de la structure path_index*/
 void print_index(set_word *pi){
   printf("pi a %d mot(s): \n",pi->nbr);
   for(size_t i=0;i<pi->nbr;i++){
@@ -89,38 +89,39 @@ void print_index(set_word *pi){
   
 }
 
-// permet de créer et initialiser la structure path_index , à partir d'un chemin
-
+/*permet de créer et initialiser la structure path_index , à partir d'un chemin*/
 
 set_word *cons_index(const char *s){
 
   set_word *pi=malloc(sizeof(set_word));
   
   pi->nbr=nbr_names(s);
+  //printf("pi->nbr : %d\n",pi->nbr);
   pi->names=malloc(((pi->nbr)+1)*sizeof(char *));
   
   int l=0;
   char *tmp=(char*)s;
   for(size_t i=0;i<pi->nbr;i++){
-    tmp=next_name(tmp+l,i==0);
+    tmp=next_name(tmp+l);
     pi->names[i]=extract_name(tmp,&l);
   }
   pi->names[pi->nbr]=NULL;
   return pi;
   
 }
-// donne la longueur total d'un chemin stocker dans p->names sans compter les / qui les sépares
 
+
+/* donne la longueur total d'un chemin stocker dans p->names sans compter les espaces qui les sépares*/
 size_t len_path(set_word *p){
   size_t l=0;
+  
   for(size_t i=0;i<p->nbr;i++){
+
     l+=strlen(p->names[i]);
   }
   return l;
 }
-// fonction récupere nb premiers elements du src.names 
-// ,les recopier dans un nouvelle set_word et retourner 
-// les nb premiers elements sont enlever ensuite de src
+// fonction récupere les nb premier element du tableau de src->names
 set_word *truncSet(set_word *src,size_t nb){
 
   //creer le nouveau set_word qui contient nb premiers element de src.
