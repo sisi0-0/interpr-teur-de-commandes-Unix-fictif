@@ -200,8 +200,11 @@ int traitement_cmdInter(char** arg, int nb) {
 	else if (strcmp(arg[0], "jobs") == 0) {
 		recupEtat();
 		if (nb == 2) {
-			return myjobs(*arg[1] + 1, NULL);
-			}
+			if (strcmp(arg[1],"-t")==0) return myjobs(0, arg[1]);
+			else return myjobs(*arg[1] + 1, NULL);
+		} else if(nb ==3){
+			if (strcmp(arg[1],"-t")==0) return myjobs(*arg[2] + 1, arg[1]);
+		}
 		return myjobs(0, NULL);
 		}
 	else if (strcmp(arg[0], "kill") == 0) {

@@ -5,3 +5,4 @@ jsh.o
 setword.o
 .vscode
 jsh
+test_jobs-t

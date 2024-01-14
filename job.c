@@ -13,7 +13,7 @@ noeudPid *add_NoeudPid(pid_t p, int nbEnfant){
         perror("add Noeud Pid : ");
         exit(1);
     }
-    noeud->val = p;
+    noeud->pid = p;
     if(nbEnfant>0){
         noeud->nbr_children=nbEnfant;
         noeud->childrens = malloc(nbEnfant * sizeof(noeudPid *));
@@ -121,7 +121,6 @@ void add_Job( set_word *cmd, pid_t p){
 		
     }
 	globalJobs->premier->etatchange=1;
-    //affiche(j);
 }
 
 
@@ -168,7 +167,7 @@ void affiche_Jobs(){
 		job*suiv=tmp->suiv;
 		if(tmp->etatchange){
 			change=1;
-			affiche(tmp,STDERR_FILENO);
+			affiche(tmp,STDERR_FILENO,NULL);
 		}
 		tmp=suiv;
 	}
@@ -215,22 +214,44 @@ void recupEtat(){
     return RUNNING;*/
 }
 
-int affiche(job * tmp,int fd){
+char *afficheNoeud(noeudPid * noeud, int isChildren){
     char res[PATH_MAX];
+    res[0]='\0';
+	noeud->job->etatchange=0;
+    if (isChildren) strcat(res, "\t|\t");
+    
+    char buf[20];
+    sprintf(buf, "%d", noeud->pid);
+    strcat(res, buf);
+    strcat(res,"\t");
+    strcat(res, etat[noeud->job->etat]);
+    strcat(res,"\t");
+    char str[PATH_MAX];
+
+    sprintf(str, "%s", noeud->job->cmd->names[0]);
+    for (size_t i = 1; i < noeud->job->cmd->nbr; i++){
+        strcat(str, " ");
+        strcat(str, noeud->job->cmd->names[i]);
+    }
+    strcat(res, str);
+    strcat(res,"\n");
+    return res;
+}
+    
+int affiche(job * tmp,int fd, char *op){
+    char res[PATH_MAX];
+    res[0]='\0';
 	tmp->etatchange=0;
-	
-    
-    
     char couleur[20];
-	if(fd==STDOUT_FILENO){
-        strcat(res, "");
-		//sprintf(res,"");
-		sprintf(couleur,"[%d]\t",tmp->nb);
-	}else{
-		sprintf(res,"\001");
-		sprintf(couleur,"\033[33m[%d]\033[00m\t", tmp->nb );
-	}
-    
+    if(fd==STDOUT_FILENO){
+        //strcat(res, "");
+        //sprintf(res,"");
+        sprintf(couleur,"[%d]\t",tmp->nb);
+    }else{
+        sprintf(res,"\001");
+        sprintf(couleur,"\033[33m[%d]\033[00m\t", tmp->nb );
+    }
+        
     strcat(res,couleur);
     char buf[20];
     sprintf(buf, "%d", tmp->groupepid);
@@ -239,18 +260,42 @@ int affiche(job * tmp,int fd){
     strcat(res, etat[tmp->etat]);
     strcat(res,"\t");
     char str[PATH_MAX];
+
     sprintf(str, "%s", tmp->cmd->names[0]);
-	//printf("%s\n",tmp->cmd->names[0]);
     for (size_t i = 1; i < tmp->cmd->nbr; i++){
         strcat(str, " ");
         strcat(str, tmp->cmd->names[i]);
     }
-	//printf("%s\n",str);
     strcat(res, str);
-	if(fd!=STDOUT_FILENO){
+    
+    if(fd!=STDOUT_FILENO){
 		strcat(res,"\002");
 	}
-	dprintf(fd,"%s\n",res);
+    if(op != NULL){
+        arboPid * arbtmp = tmp->listpid->premier;
+        unsigned nb_arbre = tmp->listpid->nb_arbre;
+
+        if(nb_arbre!=0){
+            while (arbtmp!=NULL && arbtmp->racine !=NULL){
+                noeudPid * ndtmp =  arbtmp->racine;
+                if(ndtmp!=tmp->listpid->premier->racine){
+                    dprintf(fd,"%s\n",afficheNoeud(ndtmp,0));  
+                }
+                if(ndtmp->nbr_children!=0){
+                    for ( int i=0;i < ndtmp->nbr_children; i++){
+                        noeudPid * fils = ndtmp->childrens[i];
+                        if(fils !=NULL){
+                            dprintf(fd,"%s\n",afficheNoeud(fils,1));  
+                        }
+                    }
+                }
+
+                arbtmp = arbtmp->suiv;
+            }
+            return 0;
+        }
+        dprintf(fd,"%s\n",res);
+    } else dprintf(fd,"%s\n",res);
     return 0;
 }
 
@@ -290,12 +335,14 @@ int myjobs(int j, char *op){
         return 1;
     }
     job *tmp = globalJobs->premier;
+   
     if (j!=0){
         while (tmp!=NULL && j != tmp->nb){
             tmp =tmp->suiv;
         }
         if(j==tmp->nb){
-            vr=affiche(tmp,STDOUT_FILENO);
+            if(strcmp(op, "-t")==0) vr=affiche(tmp,STDOUT_FILENO,op);
+            else vr=affiche(tmp,STDOUT_FILENO,NULL);
         }
     }else{
 
@@ -315,7 +362,8 @@ int myjobs(int j, char *op){
 		// affichage de jobs 
 
 		for(size_t i=0;i<globalJobs->nbJobs;i++){
-			vr=affiche(jtab[pos-i],STDOUT_FILENO);
+            if(strcmp(op, "-t")==0) vr=affiche(tmp,STDOUT_FILENO,op);
+			else vr=affiche(jtab[pos-i],STDOUT_FILENO,NULL);
 		}
 	}
 
@@ -396,7 +444,7 @@ void miseAjourJob(){
 
     while (tmp!=NULL){
         if(tmp->etat==DONE){
-            affiche(tmp,STDERR_FILENO);
+            affiche(tmp,STDERR_FILENO,NULL);
             freeJobs(tmp->nb);
         }
     }
