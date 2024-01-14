@@ -18,7 +18,7 @@ int pos_caractere_special(set_word *cmd, int pos);
 char redirection_char(set_word *cmd, int pos);
 int countPipe(set_word *cmd);
 int traitement_commande(set_word *cmd, int bg);
-char * traitement_cmdsSub(set_word *cmd,char *line);
+char * traitement_cmdsSub(set_word *cmd,char *line,int bg);
 int countSub(set_word *cmd);
 
 // boolean pour la boucle d'invitation de commande .
@@ -34,7 +34,6 @@ static int tabfdopen[30];
 static int nbrfdopen=0;
 
 // tableau fd  ouvert pour les commandes  dans <( )
-static int cmdSubtab[30];
 static int nbrcmdSub=0;
 
 int appliquerActionsurSignaux(struct sigaction *s, int *signal, int size)
@@ -679,8 +678,8 @@ int synchroGlobalJobs(){
 	recupEtatFG(globalJobs->premier);
 	if(globalJobs->premier->etat==STOPPED){
 		//printf("je suis  en stoppes\n");
-
 		v=1;
+		tcsetpgrp(STDIN_FILENO, getpid());
 	}
 
 	if(v==0){
@@ -714,7 +713,7 @@ int traitement_pipeline(int nbrpipe,char *line, set_word *cmd, int bg, int fd[2]
 		//printf("je suis entrer dans traitement cmdsSub\n");
 		
 		
-		newline=traitement_cmdsSub(cmd,line);
+		newline=traitement_cmdsSub(cmd,line,bg);
 		//printf("new line generé %s\n",newline);
 		set_word * tm=cons_index(newline);
 		nbrpipe=countPipe(tm);
@@ -944,7 +943,7 @@ int countSub(set_word *cmd)
 	return n;
 }
 
-char * cmdSub(set_word * cmd,int deb,int fin){
+char * cmdSub(set_word * cmd,int deb,int fin,int bg){
 	char *arg=malloc(PATH_MAX);
 	assert(arg!=NULL);
 
@@ -980,7 +979,7 @@ char * cmdSub(set_word * cmd,int deb,int fin){
 		dup2(pipe1[1],STDOUT_FILENO);
 		//printf("fils nouveau pid creer %d\n",getpid());
 		set_word * cmd2=cons_index(newline);
-		int bg=est_commnde_fg(cmd2);
+
 		int nbrpipe=countPipe(cmd2);
 		int v=0;
 		if(nbrpipe==0){
@@ -1033,7 +1032,7 @@ void libererfdopen(){
 }
 
 
-char * traitement_cmdsSub(set_word *cmd,char *line){
+char * traitement_cmdsSub(set_word *cmd,char *line,int bg){
 
 	
 	char newcmd[PATH_MAX];
@@ -1055,7 +1054,7 @@ char * traitement_cmdsSub(set_word *cmd,char *line){
 			while(strcmp(")",cmd->names[j])!=0){
 				j=pos_caractere_special(cmd,j+1);
 			}
-			char * tmp=cmdSub(cmd,i,j);
+			char * tmp=cmdSub(cmd,i,j,bg);
 			if(tmp==NULL){
 				return NULL;
 			}
@@ -1119,8 +1118,9 @@ int recup_line(char *line)
 	if (nbrpipe == 0)
 	{	
 		if(countSub(cmd)>0){
-			char * l=traitement_cmdsSub(cmd,line);
+			char * l=traitement_cmdsSub(cmd,line,bg);
 			set_word *c=cons_index(l);
+			//printf("est ce que bg %d\n",bg);
 			v=traitement_commande(c,bg);
 			free(l);
 			free_index(c);
@@ -1143,13 +1143,14 @@ int recup_line(char *line)
 			perror(line);
 			return 1;
 		}else{
+			
 			synchroGlobalJobs();
+			
 		}
 		
 		
 	}
 	nbrcmdSub=0;
-
 	
 	if (!bg)
 	{
