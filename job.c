@@ -7,22 +7,25 @@ static char *etat[] ={"Running","Done", "Stopped", "Detached", "Killed"};
 Globaljob *globalJobs=NULL;
 
 // voir comment ajouter les enfants 
-noeudPid *add_NoeudPid(pid_t p, int nbEnfant){
+void ajout_childrenNoeud(noeudPid * no){
+
+}
+noeudPid *add_NoeudPid(job * j, int nbEnfant){
     noeudPid *noeud = malloc(sizeof(noeudPid));
     if(noeud == NULL){
         perror("add Noeud Pid : ");
         exit(1);
     }
-    noeud->pid = p;
+    noeud->job = j;
+    noeud->nbr_children=nbEnfant;
+
     if(nbEnfant>0){
-        noeud->nbr_children=nbEnfant;
         noeud->childrens = malloc(nbEnfant * sizeof(noeudPid *));
         if(noeud->childrens == NULL){
             perror("add noeud pid");
             exit(1);
         }
     } else {
-		noeud->nbr_children=0;
 		noeud->childrens = NULL;
 	}
     return noeud;
@@ -58,9 +61,9 @@ void freeArb(arboPid *arb){
 }
 
 // besoin de la fonctionnamité des pipe
-listArbPid *initListArbPid(pid_t p ){
+listArbPid *initListArbPid(job *j){
     listArbPid *tmp= malloc(sizeof(listArbPid));
-    noeudPid *no = add_NoeudPid(p, 0);
+    noeudPid *no = add_NoeudPid(j, 0);
     
     if(tmp==NULL){
         perror("init List Arb PID : ");
@@ -92,7 +95,7 @@ void add_Job( set_word *cmd, pid_t p){
     j->suiv=NULL;
     j->etat = RUNNING;
     j->groupepid = p;
-    j->listpid = initListArbPid(p); 
+    j->listpid = initListArbPid(j); 
 	
 	
     if(globalJobs==NULL){ 
@@ -208,10 +211,6 @@ void recupEtat(){
 		tmp=suiv;
 		
     }
-   
-    /*
-
-    return RUNNING;*/
 }
 
 char *afficheNoeud(noeudPid * noeud, int isChildren){
@@ -221,7 +220,7 @@ char *afficheNoeud(noeudPid * noeud, int isChildren){
     if (isChildren) strcat(res, "\t|\t");
     
     char buf[20];
-    sprintf(buf, "%d", noeud->pid);
+    sprintf(buf, "%d", noeud->job->groupepid);
     strcat(res, buf);
     strcat(res,"\t");
     strcat(res, etat[noeud->job->etat]);
