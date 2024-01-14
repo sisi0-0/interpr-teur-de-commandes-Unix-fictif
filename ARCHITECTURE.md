@@ -10,11 +10,19 @@ Structures de données:
 	Le programme set_word possède une Structure set_word qui contient un tableau de chaines de caractères, ainsi que la taille de ce tableau, ce qui sert pour segmenter et exploiter les commandes.
 	
 Algorithmes:
-	La classe job possède plusieurs algorithmes:- add_Job(set_word ,set_word,pid_t) :  Permet de créer et d'ajouter un nouveau job à la liste de jobs. Le premier set_word* est la commande principale lancée par le job et la deuxième set_word * est la commande exécuté par le premier processus.
-											    - recupEtat(void) :  Met a jour tous les états des jobs.
-											    - mykill (int jp,int sig) : Envoie un signal sig au job de numéro jp.
-											    - affiche_Jobs(void) : Permet d’afficher les jobs qui ont changé d’état et de libérer les jobs terminés.
-    La classe jsh possède plusieurs algorithmes:- char redirection_char(set_wordcmd, int pos) : Analyse une commande qui possède une redirection, détermine a quoi elle correspond, et renvoie un caractère qui correspond a cette redirection particulière.
-                                                - redirectSortieEntree(char redir, set_word *cmd, int index) : Permet de rediriger une commande cmd, avec la redirection apropriée indiquée par le caractère redir.
-    											- traitement_pipeline(int nbrpipe,char *line, set_word *cmd, int bg, int fd[2]) : Permet de gérer les commandes qui possèdes un ou plusieurs pipes.
-    											- recup_line(char *line) : Transforme line en une structure set_word.
+
+    - add_Job(set_word ,set_word,pid_t) :  Permet de créer et d'ajouter un nouveau job à la liste de jobs. Le premier set_word* est la commande principale lancée par le job et la deuxième set_word * est la commande exécuté par le premier processus.
+											    
+	- recupEtat(void) :  Met a jour tous les états des jobs.
+											    
+	- mykill (int jp,int sig) : Envoie un signal sig au job de numéro jp.
+											    
+	- affiche_Jobs(void) : Permet d’afficher les jobs qui ont changé d’état et de libérer les jobs terminés.
+
+	- char redirection_char(set_wordcmd, int pos) : Analyse une commande qui possède une redirection, détermine a quoi elle correspond, et renvoie un caractère qui correspond a cette redirection particulière.
+
+    - redirectSortieEntree(char redir, set_word *cmd, int index) : Permet de rediriger une commande cmd, avec la redirection apropriée indiquée par le caractère redir.
+
+    - traitement_pipeline(int nbrpipe,char *line, set_word *cmd, int bg, int fd[2]) : Permet de gérer les commandes qui possèdes un ou plusieurs pipes.
+
+    - recup_line(char *line) : Transforme line en une structure set_word.
