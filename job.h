@@ -56,4 +56,5 @@ extern job * rechercheJob(int jp);
 extern int mykill(int jp, int sig); // kill [-sig] %job ou kill [-sig] pid
 extern void libererJobsFinished(Globaljob *);
 extern enum etat getEtat(int status);
+extern int countPipe(set_word* cmd);
 #endif

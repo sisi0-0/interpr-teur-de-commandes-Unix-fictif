@@ -499,10 +499,11 @@ int countPipe(set_word* cmd) {
 	for (int i = 0;i < cmd->nbr;i++) {
 		if (strcmp(cmd->names[i], "|") == 0) {
 			n++;
-			}
 		}
-	return n;
 	}
+	return n;
+}
+
 
 
 

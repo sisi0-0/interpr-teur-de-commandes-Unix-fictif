@@ -1,4 +1,5 @@
 #include "job.h"
+#include <bits/waitflags.h>
 
 static char *etat[] ={"Running","Done", "Stopped", "Detached", "Killed"};
 
@@ -222,7 +223,8 @@ int affiche(job * tmp,int fd){
     
     char couleur[20];
 	if(fd==STDOUT_FILENO){
-		sprintf(res,"");
+        strcat(res, "");
+		//sprintf(res,"");
 		sprintf(couleur,"[%d]\t",tmp->nb);
 	}else{
 		sprintf(res,"\001");
