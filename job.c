@@ -10,13 +10,15 @@ Globaljob *globalJobs=NULL;
 void ajout_childrenNoeud(noeudPid * no){
 
 }
-noeudPid *add_NoeudPid(job * j, int nbEnfant){
+noeudPid *add_NoeudPid(pid_t pid, char* cmd, int nbEnfant){
     noeudPid *noeud = malloc(sizeof(noeudPid));
     if(noeud == NULL){
         perror("add Noeud Pid : ");
         exit(1);
     }
-    noeud->job = j;
+    noeud->cmd = cmd;
+    noeud->pid = pid;
+    noeud->etat =RUNNING;
     noeud->nbr_children=nbEnfant;
 
     if(nbEnfant>0){
@@ -108,8 +110,7 @@ void add_Job( set_word *cmd, pid_t p){
 		j->nb=globalJobs->nbJobs;
 
 		globalJobs->premier=j;
-		globalJobs->dernier=j;
-		
+		globalJobs->dernier=j;	
     } else {
 		globalJobs->nbJobs++;
 		j->nb=globalJobs->nbJobs;
@@ -125,8 +126,6 @@ void add_Job( set_word *cmd, pid_t p){
     }
 	globalJobs->premier->etatchange=1;
 }
-
-
 
 void freeJobs(int n){ // segemtation fault
     job *tmp = globalJobs->premier;
@@ -216,22 +215,19 @@ void recupEtat(){
 char *afficheNoeud(noeudPid * noeud, int isChildren){
     char res[PATH_MAX];
     res[0]='\0';
-	noeud->job->etatchange=0;
+	//noeud->job->etatchange=0;
     if (isChildren) strcat(res, "\t|\t");
     
     char buf[20];
-    sprintf(buf, "%d", noeud->job->groupepid);
+    sprintf(buf, "%d", noeud->pid);
     strcat(res, buf);
     strcat(res,"\t");
-    strcat(res, etat[noeud->job->etat]);
+    strcat(res, etat[noeud->etat]);
     strcat(res,"\t");
     char str[PATH_MAX];
 
-    sprintf(str, "%s", noeud->job->cmd->names[0]);
-    for (size_t i = 1; i < noeud->job->cmd->nbr; i++){
-        strcat(str, " ");
-        strcat(str, noeud->job->cmd->names[i]);
-    }
+    sprintf(str, "%s", noeud->cmd);
+
     strcat(res, str);
     strcat(res,"\n");
     return res;
@@ -271,6 +267,7 @@ int affiche(job * tmp,int fd, char *op){
 		strcat(res,"\002");
 	}
     if(op != NULL){
+        remplirListArbPid(tmp->listpid);
         arboPid * arbtmp = tmp->listpid->premier;
         unsigned nb_arbre = tmp->listpid->nb_arbre;
 
@@ -450,4 +447,83 @@ void miseAjourJob(){
     
 }
 
+// fonction pour job -t
 
+void remplirListArbPid(listArbPid * list){
+    pid_t * tabfilspid =rechercheFilsProcessus(list->premier->racine->pid);
+    list->nb_arbre = sizeof(tabfilspid)/sizeof(tabfilspid[0]);
+
+    arboPid *tmp = list->premier->racine;
+   
+    for (size_t i = 0; i < list->nb_arbre; i++){
+        if(tmp->suiv==NULL){
+            pid_t *tab = rechercheFilsProcessus(tabfilspid[i]);
+            tmp->suiv = malloc(sizeof(arboPid));
+            if(tmp->suiv==NULL){
+                perror("malloc : remplirList");
+                exit(1);
+            }
+            int nb = sizeof(tab)/sizeof(tab[0]);
+            tmp->suiv->racine = add_NoeudPid(tabfilspid[i], recupNomPid(tabfilspid[i]), nb);
+            if(nb>0){
+                remplirChildren(tmp->suiv->racine, tab, nb);
+            }
+        }  
+        tmp = tmp->suiv;
+    }
+}
+void remplirChildren(noeudPid * no, pid_t * tab, int nb){
+    for (size_t i = 0; i <nb ; i++){
+        no->childrens[i] = add_NoeudPid(tab[i], recupNomPid(tab[i]), nb);
+        pid_t *p = rechercheFilsProcessus(tab[i]);
+        int nb2 = sizeof(tab)/sizeof(tab[0]);
+        if (nb2 >0){
+            for (size_t j = 0; j <nb2; j++){
+                remplirChildren(no->childrens[i], p[j], nb2);
+            }
+            
+        }
+        
+    }
+}
+pid_t *rechercheFilsProcessus(pid_t pid){
+    char commande[30];
+    sprintf(commande, "ps --ppid %d", pid);
+    FILE *fichier = popen(commande, "r");
+
+    if (fichier == NULL) {
+        perror("Erreur : rechercheFilsProcessus commande");
+        exit(EXIT_FAILURE);
+    }
+
+    char ligne[100];
+    int nbfils=1;
+    pid_t tabpid[10];
+    while (fgets(ligne, 100, fichier) != NULL) {
+        printf("%.6s\n", ligne);
+        int a = atoi(ligne);
+        if(a==0) continue;      
+        tabpid[nbfils-1]= a;
+        nbfils++;
+    }
+   
+    pclose(fichier);
+    return tabpid;
+}
+
+char * recupNomPid(pid_t pid){
+    char commande[100];
+
+    sprintf(commande, "ps -p %d -o comm=", pid);
+    FILE *fichier = popen(commande, "r");
+
+    if (fichier == NULL) {
+        perror("Erreur : recupNomPid : exécution de la commande");
+        exit(EXIT_FAILURE);
+    }
+
+    char nom[100];
+    fgets(nom, 100, fichier);
+    pclose(fichier);
+    return nom;
+}
