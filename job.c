@@ -223,7 +223,7 @@ void affiche_Jobs()
 		{
 			change = 1;
 			if(tmp->etat==STOPPED){
-				printf("\n");
+				dprintf("\n",STDERR_FILENO);
 			}
 			affiche(tmp, STDERR_FILENO);
 		}
